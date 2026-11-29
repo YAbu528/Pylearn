@@ -1855,14 +1855,15 @@ function handlePythonEditorKeydown(event){
     let before=value.slice(lineStart,start);
     let indent=(before.match(/^ */)||[""])[0].length;
     const trimmed=before.trim();
+    const hasSelection=start!==end;
     const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
-    if(dedentLine && indent>=4){
+    if(!hasSelection && dedentLine && indent>=4){
       before=before.slice(4);
       editor.setRangeText(before,lineStart,start,"start");
       start=lineStart+before.length;
       end=Math.max(start,end);
       indent-=4;
-    }else if(!trimmed && indent>0){
+    }else if(!hasSelection && !trimmed && indent>0){
       before="";
       editor.setRangeText("",lineStart,start,"start");
       start=lineStart;
