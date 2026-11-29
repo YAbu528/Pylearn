@@ -13,3 +13,8 @@ This branch stores durable ChatGPT handover notes for the PyLearn project. It is
 3. Distinguish code-level checks from real-device verification.
 4. Never claim production was changed unless a merge/deployment actually occurred.
 5. Keep application changes on their own feature branches; this branch is for conversation continuity.
+
+## Git identifiers for the current record
+
+- Handover file commit: `380ac275997a921fb592e10422c2e1bc3cbc4d0f`
+- Handover file blob: `5a9ad6a91a5e48d946e6129c9d54610debf5efb9`
