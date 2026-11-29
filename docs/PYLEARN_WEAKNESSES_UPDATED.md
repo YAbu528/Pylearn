@@ -3025,3 +3025,17 @@ The first indentation implementation was reported as partially broken in mobile 
 - The editor textarea now has explicit mobile touch scrolling, momentum scrolling, and bounded viewport sizing.
 
 **Still requires user verification on Android preview:** nested function/if/else and loop indentation, pasting unindented multi-line snippets, scrolling long code by touch, and checking that the editor remains comfortable at mobile width. No merge to production has been made.
+
+### Smart Python editor — corrective pass 2 (2026-11-29)
+
+User reported the prior preview appeared unchanged. Inspection identified a concrete deployment/cache issue: index.html still referenced the old script.js query version (gitlab-sign-in-20261117-1), so browsers could reuse cached pre-feature JavaScript even though the branch contained newer code. This pass changes both asset query versions so the browser must request the current editor assets.
+
+Changes on ux/smart-python-indentation-20261129:
+- Cache-busts both script.js and style.css with smart-editor-20261129-2.
+- Keeps nested block recognition based on trimmed Python source, so indented if/loop/function headers still trigger another four-space level.
+- Adds multi-line paste formatting for flat, unindented examples. It detects block headers and common function calls after their definitions; already-indented paste is preserved.
+- Reworks editor sizing so the textarea itself is the single scroll surface, with Android touch scrolling enabled and the gutter following its scroll position.
+- Removes the visible mode/status label, duplicate clear action, and extra tips panel. The toolbar is reduced to Starter and Clear; the footer retains Run and Load lesson.
+- No production merge.
+
+Verification performed: JavaScript syntax validation and code-level fixture checks are required before user retest. Android touch scrolling and actual Pyodide execution still require a real device/browser check.
