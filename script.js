@@ -1876,6 +1876,34 @@ function formatPastedPython(source){
   return formatted.join("\n");
 }
 
+function insertPythonEditorNewline(editor){
+  if(!editor || editor.readOnly || editor.disabled) return;
+  const value=editor.value;
+  let start=editor.selectionStart, end=editor.selectionEnd;
+  const lineStart=value.lastIndexOf("\n",start-1)+1;
+  let before=value.slice(lineStart,start);
+  let indent=(before.match(/^ */)||[""])[0].length;
+  const trimmed=before.trim();
+  const dedentLine=/^(else|elif\\b|except\\b|finally)\\b.*:\\s*$/.test(trimmed);
+
+  if(start===end && dedentLine && indent>=4){
+    before=before.slice(4);
+    editor.setRangeText(before,lineStart,start,"start");
+    start=lineStart+before.length;
+    end=start;
+    indent-=4;
+  }else if(start===end && !trimmed && indent>0){
+    editor.setRangeText("",lineStart,start,"start");
+    start=lineStart;
+    end=start;
+    indent=Math.max(0,indent-4);
+  }
+
+  const nextIndent=indent+(isPythonBlockHeader(before)?4:0);
+  editor.setRangeText("\\n"+" ".repeat(nextIndent),start,end,"end");
+  updateEditorLineNumbers();
+}
+
 function handlePythonEditorKeydown(event){
   const editor=event.currentTarget;
   if(event.key==="Tab"){
@@ -1885,30 +1913,7 @@ function handlePythonEditorKeydown(event){
   }
   if(event.key==="Enter" && !event.isComposing){
     event.preventDefault();
-    const value=editor.value;
-    let start=editor.selectionStart, end=editor.selectionEnd;
-    const lineStart=value.lastIndexOf("\n",start-1)+1;
-    let before=value.slice(lineStart,start);
-    let indent=(before.match(/^ */)||[""])[0].length;
-    const trimmed=before.trim();
-    const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
-
-    if(start===end && dedentLine && indent>=4){
-      before=before.slice(4);
-      editor.setRangeText(before,lineStart,start,"start");
-      start=lineStart+before.length;
-      end=start;
-      indent-=4;
-    }else if(start===end && !trimmed && indent>0){
-      editor.setRangeText("",lineStart,start,"start");
-      start=lineStart;
-      end=start;
-      indent=Math.max(0,indent-4);
-    }
-
-    const nextIndent=indent+(isPythonBlockHeader(before)?4:0);
-    editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
-    updateEditorLineNumbers();
+    insertPythonEditorNewline(editor);
     return;
   }
   if(event.key==="Backspace" && editor.selectionStart===editor.selectionEnd){
@@ -2132,6 +2137,14 @@ if(pythonEditor){
       return;
     }
     handlePythonEditorKeydown(event);
+  });
+  // Android virtual keyboards may emit beforeinput without a usable keydown Enter.
+  // This is the fallback path for inserting a newline with smart indentation.
+  pythonEditor.addEventListener("beforeinput",event=>{
+    if(event.inputType==="insertLineBreak" || event.inputType==="insertParagraph"){
+      event.preventDefault();
+      insertPythonEditorNewline(pythonEditor);
+    }
   });
   pythonEditor.addEventListener("paste",event=>{
     const pasted=event.clipboardData?.getData("text/plain");
