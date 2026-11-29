@@ -309,3 +309,23 @@ Important honesty constraint: a GitHub handover can preserve all content availab
 ## G. Production safety
 
 No changes to `main`. No merge authorized by the user's current request. Continue only on the existing feature branch until the user has verified the preview and explicitly approves a production merge.
+
+
+## H. Latest preview deployment for the accessibility fix
+
+Vercel project: `pylearn` (`prj_HlVIx5aWKT2wYNODSgkARMnP9v7p`)
+Vercel team: `yabu528s-projects` (`team_vd1mzBoMlw3OpYgGwua9UgW6`)
+Latest deployment ID: `dpl_3wyecs3ZfhBFmPGmXRBLRddmPEch`
+Latest preview URL: `https://pylearn-qtanpt7eq-yabu528s-projects.vercel.app`
+Deployment state: `READY`
+Deployment commit: `9633f1f2e8c9ae019d274d3824abb8f5e6ada5ed` (documentation commit after the CSS fix; includes the earlier CSS fix in the same branch history)
+Deployment branch: `ux/smart-python-indentation-20261129`
+
+A direct authenticated fetch of the preview root returned HTTP 200. A separate direct fetch of `/style.css?v=smart-editor-20261129-2` returned HTTP 200 and the response body contained the newly added `.sr-only` rule. This proves the deployed stylesheet contains the correction. It does not prove the rendered mobile layout or screen-reader behavior on the user's phone; that remains a device verification step.
+
+The preceding Vercel deployment for the exact CSS commit was also READY:
+- Deployment ID: `dpl_8jeenBQQbFnZB7Bi3f1tsQmoYm3o`
+- URL: `https://pylearn-ojypexpz9-yabu528s-projects.vercel.app`
+- Commit: `aa781266195e7d95e479c95f5b7cc8b40fbb173b`
+
+Use the latest preview URL above for the user's test because it includes the CSS fix and the updated handover documentation.
