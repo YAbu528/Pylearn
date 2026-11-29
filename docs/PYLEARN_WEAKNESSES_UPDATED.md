@@ -3056,3 +3056,58 @@ Source commit: `aa781266195e7d95e479c95f5b7cc8b40fbb173b`
 Source blob (`style.css`): `3390f89472454b376f1dc392b9639ee3a4006837`
 
 Required verification on the actual Android preview: the instruction sentence must no longer appear between the code editor and Run buttons; the editor, Starter/Clear, Run Python, Load lesson, and output must remain visible and functional. The help sentence must remain available to screen readers. No real-device retest has yet been performed by the assistant.
+
+
+### Reopened Android editor failures — virtual keyboard indentation and scroll containment (2026-11-29)
+
+The user explicitly reported that the prior CSS-only fix did not address the main outstanding problems: the code-writing area did not scroll on their phone, and the indentation fixes still did not work in actual use. Do not treat the earlier JavaScript fixture tests as proof of working Android behavior.
+
+#### Confirmed source issue and correction: Android Enter input path
+The editor previously handled Enter only in a keydown listener. Android/Samsung virtual keyboards can deliver line breaks through the beforeinput event (insertLineBreak / insertParagraph) without a usable keydown Enter event. In that case the smart-indentation code is bypassed and the browser inserts a plain newline. This is a plausible platform-specific reason the desktop-style keydown tests passed while the user's phone did not.
+
+Correction in script.js:
+- Extracted newline insertion and indentation into insertPythonEditorNewline(editor).
+- Kept the physical keyboard keydown handler, now calling the shared function.
+- Added a beforeinput fallback for insertLineBreak and insertParagraph; it prevents the browser's plain newline and calls the same smart-indentation function.
+- Preserved Tab / Shift+Tab, Backspace, Ctrl/Command+Enter, paste formatting, line numbers and execution code.
+- Verified source contains the fallback in the deployed script.
+
+Relevant commits:
+- Initial Android virtual-keyboard handler: 0053e49077705c4ae7228b01ca1f5778c3d0570f (blob ca01ef8eb1e3948a01e14c294e6fd38a1ae7e3d7)
+- Corrected escaping in newline helper: 4554b1719d4172508279725d9ae987013a508ddd (blob 6bb6b2b4516febf9a529bdce54fdb1f1903fb2fc)
+
+#### Confirmed source issue and correction: mobile textarea scroll area
+Earlier CSS attempted height:100% on the textarea within a grid container but did not explicitly constrain the grid's row track. This can allow intrinsic sizing to interfere with a child scroll container. The latest CSS now explicitly sets:
+- grid-template-rows: minmax(0,1fr) on .editor-code-wrap;
+- the gutter and textarea into the same explicit grid row;
+- min-height:0, max-height:100%, overflow-y:auto, and -webkit-overflow-scrolling:touch on the textarea;
+- touch-action:pan-y and overscroll-behavior-y:contain;
+- the mobile height and grid dimensions in the small-screen media query.
+
+Commit: 7322014aaf32a7f85269857425920eab272c30d1
+CSS blob: 89a4a8d60463674882e61ce9c1c41767a50e79a6
+
+This is a structural CSS correction, but actual touch scrolling on the user's Samsung A15 remains unverified until the user tests it.
+
+#### Cache bust
+Changed both asset query versions in index.html from smart-editor-20261129-2 to smart-editor-20261129-3, ensuring the phone requests the latest JS and CSS instead of reusing an earlier cached response.
+Commit: fd718ddea7ea0b8a1bdc396bdd60adac76eec758
+HTML blob: 0967b45c2dc37a62e7df93eb8138ed8f6401bbf1
+
+#### Tests actually performed
+- A Node.js fixture test reproduced the current paste-formatting function and confirmed an unindented nested def / if / else / function-call snippet is formatted as expected.
+- A Node.js fixture test reproduced the shared newline insertion logic and confirmed sequential Enter after def inserts four spaces, then Enter after nested if inserts eight spaces.
+- Vercel preview deployment for CSS commit 7322014 reached READY (dpl_9EBsJHw73kPLCDizAFV5Ea8suXk2).
+- Vercel deployment for JS commit 4554b171 reached READY (dpl_G5cSL9uZ4HvBQd1wMiJPC4gwzFGS).
+- The latest HTML cache-bust commit fd718d was still BUILDING at the time of this note; check deployment state again before sharing its URL.
+- No actual Samsung A15 touch-scroll, virtual-keyboard, paste, or Pyodide run has yet been verified by the assistant. Do not claim those device tests passed.
+
+#### Current outstanding user acceptance tests
+Use only the latest READY deployment after commit fd718d completes:
+1. Enter a 30-line program in the editor, then swipe vertically inside the code-writing area. The textarea itself must scroll and the whole page must not be the only scrolling surface.
+2. On the Samsung keyboard, type def greet(name):, press Enter, type if name:, press Enter. The next line must be indented eight spaces. Type a body, then else:; it must align with if.
+3. Paste an unindented nested function example and verify it formats.
+4. Run the example and verify output.
+5. Confirm lesson loading, Starter, Clear, and output panel still work.
+
+Do not merge to production. User has not approved a merge. Do not ask them to repeat broad test suites; first request only the smallest focused checks needed to establish whether these two specific fixes now work.
