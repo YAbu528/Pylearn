@@ -437,3 +437,57 @@ These are fixture tests of the logic, not an actual Android virtual-keyboard tes
 ## External-memory policy reiterated
 
 User does not want the GitHub handover to be merely a summary. Append detailed chronological records including verbatim user-visible messages when available, screenshot findings, source inspection evidence, failed attempts, exact fixes, tests, expected results, URLs, branch names, commits and blob IDs, and unresolved questions. Do not overwrite prior errors; preserve them as historical evidence. Acknowledge limitations: unavailable historical chat transcripts cannot be reconstructed verbatim, and hidden model reasoning is not exportable. Do not claim the archive contains data that was not available to the session.
+
+
+---
+
+# Scroll-intent clarification and nested-scroll correction (2026-11-29)
+
+## User's clarification, verbatim
+
+> Okay, I think there is a misunderstanding here. When I said the text area is unscrollable, not just, not just to see the content inside the code writing area. I meant when you touch that area, you can't scroll the entire page. I mean the entire Pylon page. I'm not just talking about trying to scroll the text area to see the hidden part of the written code. I'm talking about when you, in that writing area, when you try to scroll, it doesn't scroll the entire Pylon page. Like it should be able to consider scrolling the entire Pylon page and scrolling inside of its content, right? Those two things must work responsibly for better UX.
+
+## Correct interpretation
+
+The requirement is nested scrolling with natural scroll chaining, not merely making the textarea internally scrollable:
+- If code content exceeds the editor viewport, a swipe inside the textarea should scroll the code.
+- If the textarea has no additional content to scroll in that direction, or it reaches its top/bottom edge, the same swipe gesture should be allowed to chain to the containing page so the entire PyLearn page can scroll.
+- A user should not have to find a narrow strip outside the editor to scroll the page.
+- Both inner-editor scrolling and outer-page scrolling must coexist.
+
+## Confirmed cause in source
+
+Fresh inspection of the current feature-branch CSS found multiple earlier declarations setting overscroll containment:
+- .editor-code-wrap had overscroll-behavior:contain in earlier rules.
+- The textarea had overscroll-behavior:contain in several rules, including the base editor styles.
+- The latest mobile override also set overscroll-behavior-y:contain on the textarea.
+
+This containment is specifically designed to prevent scroll chaining from a nested scroll area to its parent. That conflicts directly with the user's clarified desired behavior. The previous answer interpreted "scrollable" too narrowly and implemented only internal textarea scrolling. That was the wrong interpretation.
+
+## Correction committed
+
+On feature branch ux/smart-python-indentation-20261129:
+- Added a final override setting overscroll-behavior-y:auto!important on both .editor-code-wrap and .editor-panel .editor-code-wrap textarea.
+- Set textarea touch-action:auto so normal browser gesture handling is retained.
+- Kept the textarea's own overflow-y:auto and mobile momentum scrolling so long code can still scroll internally.
+- Kept the constrained editor viewport so it can have an internal scroll area when needed.
+- Bumped the HTML asset query version from smart-editor-20261129-3 to smart-editor-20261129-4 to avoid stale CSS.
+
+CSS commit: c8876f2581cbc5a77419a33749aae44acc41e62c
+CSS blob: 1b2a114521870dc12664acf20375b63758ed203e
+HTML cache-bust commit: b650546d5432c8854bb7ce5f39f27154a9c05ed4
+HTML blob: 50aaef267179d0b6c13ef53ae60d32094dd1f53e
+
+## Verification still required
+
+After the latest deployment reaches READY:
+1. Open the latest deployment URL, not any earlier preview.
+2. With only the three-line starter code in the editor, swipe upward starting in the writing area. The whole page should scroll.
+3. With enough code to overflow the editor, swipe within the writing area. The code should scroll internally; when it reaches its bottom edge, further upward swipes should scroll the page.
+4. Swipe downward at the top of the editor; the page should receive the gesture where the editor has no content to scroll.
+
+The assistant can verify the CSS/HTML deployment source, but cannot confirm actual touch gesture behavior on the user's physical Samsung device. Do not mark this acceptance test passed until user confirms it.
+
+## User communication preference
+
+Avoid using the specific emotional-label word the user explicitly asked not to hear. Keep replies concise, concrete, and action-oriented. Do not offer generic sympathy or repeatedly explain feelings. Focus on source inspection, changes, deployment and accurate test status.
