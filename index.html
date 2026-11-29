@@ -406,7 +406,7 @@ name = <s>"Python"</s>
     <div class="editor-panel">
       <header class="playground-editor-header">
         <span>playground.py</span>
-        <div class="editor-header-tools"><span class="editor-mode-label">4 spaces · Auto-indent on</span><button onclick="starter()">Starter</button><button onclick="clearEditor()">Clear</button></div>
+        <div class="editor-header-tools"><span class="editor-mode-label">Python editor</span><button type="button" onclick="starter()">Starter code</button><button type="button" onclick="clearEditor()">Clear</button></div>
       </header>
       <div class="editor-code-wrap">
         <div class="editor-gutter" id="editorGutter" aria-hidden="true"><pre id="editorLines">1
@@ -416,7 +416,7 @@ name = <s>"Python"</s>
 print(f"Hello, {name}!")
 print("2 + 3 =", 2 + 3)</textarea>
       </div>
-      <span id="editorHelp" class="sr-only">Automatic four-space indentation is enabled. Press Tab to indent and Shift plus Tab to outdent. Use Control or Command plus Enter to run your code.</span>
+      <span id="editorHelp" class="sr-only">Write Python code here. Press Tab to indent, Shift plus Tab to outdent, and Control or Command plus Enter to run.</span>
       <footer><button class="primary" id="run" onclick="runPython()">▶ Run Python</button><button class="ghost" onclick="loadLesson()">Load lesson</button><button class="ghost" onclick="clearEditor()">Clear code</button><small id="runCount">Ready</small></footer>
     </div>
     <div class="output-panel">
