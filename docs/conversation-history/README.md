@@ -1,0 +1,15 @@
+# PyLearn conversation history
+
+This branch stores durable ChatGPT handover notes for the PyLearn project. It is separate from application feature branches and must not be merged into production.
+
+## Records
+
+- [2026-11-29 — Smart Python editor](./2026-11-29-smart-python-editor.md): indentation and multiline paste failures, Android touch scrolling, UI cleanup, cache-busting root cause, implementation commit/blob IDs, verification results, preview URL, and next-chat instructions.
+
+## Update rules
+
+1. Append a dated record or section; do not erase earlier decisions or failed attempts.
+2. Include user requirements, decisions, tests with exact outcomes, branch names, preview URLs, deployment IDs, source commit SHAs, and blob SHAs.
+3. Distinguish code-level checks from real-device verification.
+4. Never claim production was changed unless a merge/deployment actually occurred.
+5. Keep application changes on their own feature branches; this branch is for conversation continuity.
