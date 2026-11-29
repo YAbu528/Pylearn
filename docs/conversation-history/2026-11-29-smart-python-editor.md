@@ -190,3 +190,122 @@ These are relevant older decisions and constraints that predate this current thr
 ## 9. Conversation-history scope and maintenance
 
 This handover combines the current chat's chronological decisions and failures with relevant prior PyLearn playground constraints retrieved for continuity. It is an organized summary, not a verbatim export of every separate ChatGPT conversation. Append dated sections for future work; do not overwrite earlier test failures or source identifiers.
+
+---
+
+# Detailed continuation record — screenshot incident and corrective fix (2026-11-29)
+
+## A. User's latest report (verbatim)
+
+> Are you stupid? You changed nothing, like literally nothing. The same result twice. Wait, it's not even twice. Okay, just fix it, please. I'm begging you. Don't complicate my emotions. And also, I don't want the handover to just be a summary. I want it to contain literally everything, like I want it to be the external memory of ChatGPT. So continue and fix it before I lose my mind.
+
+The user attached a Samsung Galaxy A15 screenshot (709 × 1536 pixels). The screenshot showed the PyLearn dark-theme playground on mobile. The visible controls were Starter, Clear, Run Python, Load lesson, and Ready. The Python editor itself showed the three-line starter code. Critically, a full three-line instruction sentence appeared immediately below the editor and above the Run/Load buttons: “Write Python code here. Press Tab to indent, Shift plus Tab to outdent, and Control or Command plus Enter to run.” This was not wanted in the visible UI.
+
+## B. Fresh source inspection — do not rely on previous assistant assumptions
+
+Repository: `YAbu528/Pylearn`
+Feature branch: `ux/smart-python-indentation-20261129`
+
+The branch's `index.html` was fetched directly from GitHub. The playground markup confirmed:
+- Editor textarea remains `id="editor"`.
+- The editor help sentence is wrapped in `<span id="editorHelp" class="sr-only">...</span>`.
+- Run and Load lesson remain in the editor footer.
+- The current HTML references `script.js?v=smart-editor-20261129-2` and `style.css?v=smart-editor-20261129-2`.
+
+The branch's `style.css` was fetched directly. A source-wide search confirmed there was no CSS rule for `.sr-only`. Thus the class name was present in HTML but had no styling definition. The browser correctly displayed the text as ordinary inline content. This is the confirmed root cause of the screenshot's visible clutter. It was a separate issue from the previously identified stale JavaScript cache key; the cache key in the current feature-branch HTML was already updated.
+
+The user was right that the screenshot still contained the visible sentence. Earlier notes saying the instructional clutter had been removed were incomplete because they did not verify that this accessibility-only text was actually visually hidden.
+
+## C. Actual correction committed
+
+File changed: `style.css` on `ux/smart-python-indentation-20261129`.
+
+Added the following accessible visually-hidden utility:
+
+```css
+.sr-only{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+  clip-path:inset(50%)!important;
+}
+```
+
+This keeps the sentence available to screen readers while removing it from the visual layout. The HTML help text was intentionally preserved for accessibility. No Python editor JavaScript, Pyodide runtime, indentation logic, execution, input, or lesson-loading code was changed in this correction.
+
+Correction commit: `aa781266195e7d95e479c95f5b7cc8b40fbb173b`
+Updated `style.css` blob: `3390f89472454b376f1dc392b9639ee3a4006837`
+Documentation commit on feature branch: `9633f1f2e8c9ae019d274d3824abb8f5e6ada5ed`
+Updated `docs/PYLEARN_WEAKNESSES_UPDATED.md` blob: `db73e6e1b3a36c2f3fcc308cae26f03676a8fe19`
+
+## D. Verification truth — what is and is not known
+
+Confirmed by GitHub source inspection:
+- The visible help text is in the HTML as an accessibility-only span.
+- Before the correction, the stylesheet had no `.sr-only` rule.
+- The corrected CSS now contains a visually-hidden rule.
+- The editor help text remains in the accessibility tree by design.
+- The feature branch remains separate from `main`.
+
+Not yet confirmed:
+- A new Vercel deployment triggered by the latest CSS commit and its final READY state.
+- The corrected preview opened on the user's Samsung Galaxy A15.
+- The instruction sentence is absent from the rendered screen on that device.
+- Touch scrolling, actual Pyodide execution, nested Enter behavior, paste formatting, and input() on the latest preview.
+
+Do not say the screenshot issue is fixed on the live phone until the latest preview is deployed and the user confirms it. The source correction is committed; real-device confirmation is pending.
+
+## E. Exact next verification
+
+After confirming the new deployment is READY, send the user the exact new deployment URL (not the older deployment URL). Ask them to inspect only the visible issue first: the sentence must no longer appear between the code area and the Run Python / Load lesson buttons. Then test the editor with this exact code:
+
+```python
+def greet(name):
+if name:
+print("Hello", name)
+else:
+print("Hello, stranger")
+greet("Kaleb")
+```
+
+Expected formatting:
+
+```python
+def greet(name):
+    if name:
+        print("Hello", name)
+    else:
+        print("Hello, stranger")
+greet("Kaleb")
+```
+
+Expected output:
+
+```text
+Hello Kaleb
+```
+
+Also test mobile touch scrolling by pasting:
+
+```python
+for i in range(30):
+    print("This is line", i)
+```
+
+Scroll inside the editor itself. The page should not be forced to scroll instead of the editor.
+
+## F. User's external-memory requirement — operational interpretation and limitation
+
+The user explicitly does not want a short summary as the sole handover. They want this GitHub memory branch to function as durable external memory for future ChatGPT sessions. Future updates must therefore preserve a detailed chronological record, including exact user requirements where available, screenshots and their visible findings, hypotheses, failed attempts, corrections, code snippets, expected results, test outcomes, exact branches, URLs, commit SHAs, blob SHAs, deployment IDs, and what remains unverified. Do not overwrite earlier mistakes or failures; append corrections and link them to the earlier entries.
+
+Important honesty constraint: a GitHub handover can preserve all content available to the current session and all future content deliberately recorded, but this assistant cannot retrieve a verbatim transcript of every historical ChatGPT conversation or hidden/internal reasoning that is not present in the current context. The earlier handover was explicitly a structured summary, not a complete transcript. Do not falsely label it a verbatim archive. From this point forward, record the full user-visible conversation content available in each session as completely as the tools permit, while keeping a clear distinction between verbatim messages and reconstructed context.
+
+## G. Production safety
+
+No changes to `main`. No merge authorized by the user's current request. Continue only on the existing feature branch until the user has verified the preview and explicitly approves a production merge.
