@@ -3000,3 +3000,16 @@ All three files were independently fetched from feature branch `feat/server-auth
 - Responsive behavior: compact two-column XP/progress arrangement on wider screens; intentional vertical stacking of XP then path progress on mobile; streak and badge achievements remain in one tidy supporting row.
 - Updated root index.html, style.css, and script.js on feature branch fix/hero-stats-20261118. Stylesheet cache version is learning-journey-20261118-2.
 - This supersedes the rejected four-card treatment. It is not merged to production. Next: inspect the updated Vercel Preview on Android and iterate based on the user's screenshot/feedback. Do not describe it as accepted or complete until the user verifies it.
+
+
+### Smart Python playground indentation UX (2026-11-29)
+- User approved a beginner-focused improvement to the existing root/home-page Python playground after identifying indentation as a major learning frustration.
+- Work is isolated on `ux/smart-python-indentation-20261129`; production `main` is unchanged.
+- Updated root `index.html` to place the existing editor textarea in an accessible editor surface with synchronized line-number gutter, a concise “4 spaces · Auto-indent on” indicator, and screen-reader keyboard guidance. Existing editor ID and run controls are preserved.
+- Updated root `script.js` with four-space automatic indentation after Python compound-statement headers (`if/elif/else`, loops, `try/except/finally`, `with`, `def`, `class`, `match/case`, and supported async headers); automatic outdent when pressing Enter after `else:`, `elif:`, `except:`, or `finally:`; Tab / Shift+Tab indentation for a line or selection; indentation-aware Backspace; smart Home; synchronized line numbers; and preserved Ctrl/Cmd+Enter execution.
+- Existing Pyodide worker, Python execution, program input, output, lesson loading, and clear controls were not intentionally changed. The line gutter is presentation-only; it does not alter submitted Python source.
+- Updated root `style.css` with a compact line-number gutter, subtle indentation guides, four-space tab sizing, and mobile layout adjustments. No editor library or additional runtime download was introduced.
+- Cache-busted the root stylesheet URL to `smart-indentation-20261129-1`.
+- Static validation completed: JavaScript parses successfully; source checks confirm line-number wiring, Enter indentation, block-header recognition, compound-keyword outdent, Tab/Shift+Tab, line-gutter styles, starter/clear/load line-number refresh, and stylesheet cache version.
+- Manual browser testing has not yet been completed. Required preview checks on the user's Samsung Galaxy A15: nested if/else and elif; nested for/while loops; functions and classes; try/except/finally; Tab and Shift+Tab on single and selected lines; Backspace/Home; long lines and scrolling; mobile Enter behavior; starter/load/clear; Ctrl/Cmd+Enter; Python output and Program Input. Confirm no horizontal page overflow, theme mismatch, or regression in the editor layout.
+- Do not merge until the preview is deployed, the user has tested it on the phone, and the user explicitly approves the merge.
