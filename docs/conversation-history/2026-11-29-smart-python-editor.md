@@ -176,3 +176,17 @@ Then scroll within the code-writing area using a finger.
 5. Do not merge to `main` without explicit user approval.
 6. Continue recording new conversation decisions, test results, source commit SHAs, blob SHAs, and deployment IDs in this GitHub memory branch. Add dated entries rather than replacing earlier history.
 7. The separate memory branch is `memory/conversation-history-2026-11-29`; this branch is for conversation handover records, not production app code.
+
+## 8. Earlier playground decisions retrieved from prior project conversations
+
+These are relevant older decisions and constraints that predate this current thread:
+- The user preferred direct in-browser Pyodide. A Web Worker approach previously required too much internet/data and did not load reliably; do not reintroduce a worker or large runtime download without a clear need and explicit discussion.
+- Preserve the existing Python runtime and its user-facing capabilities: Python execution, program input via input(), code save/copy workflows, lesson examples, lesson/challenge integration, line counter, and mobile layout. The current indentation work must not regress those features.
+- An earlier architecture pull request (#31) intentionally left the original playground untouched. Do not confuse that older PR with the current smart-indentation work.
+- The user primarily works from an Android phone and expects the actual live HTTPS/preview site to be tested on mobile. Desktop-only assumptions are not acceptable.
+- The user prefers small changes without unnecessary announcements, but major changes should be explained before implementation.
+- Historical GitHub Pages convention was to serve the root-level index.html, style.css, and script.js from the main branch. Verify the repository's current hosting configuration before changing deployment settings.
+
+## 9. Conversation-history scope and maintenance
+
+This handover combines the current chat's chronological decisions and failures with relevant prior PyLearn playground constraints retrieved for continuity. It is an organized summary, not a verbatim export of every separate ChatGPT conversation. Append dated sections for future work; do not overwrite earlier test failures or source identifiers.
