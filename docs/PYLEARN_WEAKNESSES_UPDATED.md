@@ -3039,3 +3039,20 @@ Changes on ux/smart-python-indentation-20261129:
 - No production merge.
 
 Verification performed: JavaScript syntax validation and code-level fixture checks are required before user retest. Android touch scrolling and actual Pyodide execution still require a real device/browser check.
+
+### Mobile editor visible-help regression — 2026-11-29
+
+The user's latest Samsung Galaxy A15 screenshot showed the full keyboard/accessibility instruction sentence rendered visibly underneath the code-writing area. This was the exact reason the preview looked unchanged and cluttered, despite the prior removal of the visible tips panel.
+
+Root cause confirmed by source inspection: the HTML wrapped the sentence in `<span id="editorHelp" class="sr-only">`, but the current stylesheet had no `.sr-only` rule at all. The class name alone does not visually hide an element. The browser therefore rendered the complete sentence as ordinary text. This was not a Pyodide failure or a cache issue; the screenshot showed the updated editor controls, but the accessibility-only text was accidentally visible.
+
+Correction committed on `ux/smart-python-indentation-20261129`:
+- Added the standard robust visually-hidden `.sr-only` CSS utility (1px clipped element, hidden visually, still exposed to assistive technologies).
+- Did not remove the HTML help text, because it is useful to screen-reader users.
+- Did not change editor behavior, Python execution, indentation logic, or the visible toolbar.
+- Production `main` remains untouched.
+
+Source commit: `aa781266195e7d95e479c95f5b7cc8b40fbb173b`
+Source blob (`style.css`): `3390f89472454b376f1dc392b9639ee3a4006837`
+
+Required verification on the actual Android preview: the instruction sentence must no longer appear between the code editor and Run buttons; the editor, Starter/Clear, Run Python, Load lesson, and output must remain visible and functional. The help sentence must remain available to screen readers. No real-device retest has yet been performed by the assistant.
