@@ -329,3 +329,111 @@ The preceding Vercel deployment for the exact CSS commit was also READY:
 - Commit: `aa781266195e7d95e479c95f5b7cc8b40fbb173b`
 
 Use the latest preview URL above for the user's test because it includes the CSS fix and the updated handover documentation.
+
+
+---
+
+# Full continuation entry — user's repeated Android failures and second-stage correction (2026-11-29)
+
+## User message, verbatim
+
+> Please, just don't say you're right to be frustrated. I'm sick of that word. I am beyond that. Nothing worked, like. You just fixed what you saw on the screenshot. That wasn't the only problem. I told you that place where the code is written, it's not scrollable, and also nothing of those indentation fixes were implemented. None of those worked. Like, this is the fourth time. How can a normal person not freak out?
+
+User explicitly requests that responses stop using the word they named as unwelcome. Do not repeat it back or use it as an emotional label. Keep communication short, concrete and action-focused.
+
+## What was re-inspected from the live feature branch
+
+Branch: ux/smart-python-indentation-20261129
+Repository: YAbu528/Pylearn
+
+Fetched index.html, script.js and style.css directly from GitHub again before making changes. Confirmed:
+- index.html loaded script.js and style.css with cache version smart-editor-20261129-2 before the latest correction.
+- Editor textarea is #editor inside .editor-code-wrap; line-number gutter is a separate grid column.
+- Smart indentation was only invoked from a keydown listener for Enter.
+- Paste formatting was wired to the paste event.
+- Scroll behavior depended on a textarea with height:100% inside a grid container; the grid did not explicitly define a minmax(0,1fr) row track.
+
+## Android virtual keyboard: why the prior indentation tests were insufficient
+
+The prior test suite simulated keyboard events and helper-function behavior, but it did not simulate the Samsung/Android virtual keyboard. Mobile virtual keyboards can send beforeinput events with inputType insertLineBreak or insertParagraph without providing the keydown Enter event that the previous implementation depended on. In that case the browser inserts a normal newline and skips the smart indentation handler.
+
+This is the identified platform-specific gap. It is a strong technical explanation for the user's report, but it remains a hypothesis until verified on the actual phone.
+
+### Correction implemented
+
+In script.js:
+- Extracted newline and indentation logic into insertPythonEditorNewline(editor).
+- Physical keyboard keydown Enter calls this shared function.
+- Added a beforeinput listener for insertLineBreak and insertParagraph. It prevents the browser's default line break and invokes the shared indentation logic.
+- Existing Tab/Shift+Tab, Backspace, Home, Ctrl/Command+Enter, paste listener, line numbers and Python execution paths were retained.
+
+Commit: 4554b1719d4172508279725d9ae987013a508ddd
+Blob: 6bb6b2b4516febf9a529bdce54fdb1f1903fb2fc
+
+An earlier intermediate commit had incorrect escaped characters in the helper; it was immediately corrected in the commit above. Preserve that failure in the history rather than hiding it.
+
+## Mobile scroll container: what changed
+
+Earlier CSS had multiple overlapping editor rules and used height:100% on the textarea without constraining the grid row. Latest override explicitly:
+- sets grid-template-rows:minmax(0,1fr) on .editor-code-wrap;
+- places textarea and gutter in the same explicit row;
+- constrains the textarea with min-height:0, max-height:100%, height:100%;
+- gives the textarea overflow-y:auto, -webkit-overflow-scrolling:touch, touch-action:pan-y and overscroll-behavior-y:contain;
+- retains a bounded mobile editor height.
+
+Commit: 7322014aaf32a7f85269857425920eab272c30d1
+CSS blob: 89a4a8d60463674882e61ce9c1c41767a50e79a6
+
+Actual touch scrolling is still unverified on the user's Samsung A15. Do not tell the user it has passed.
+
+## Cache-busting update
+
+index.html now changes the JS and CSS query strings from smart-editor-20261129-2 to smart-editor-20261129-3 so Android browsers request the latest assets.
+Commit: fd718ddea7ea0b8a1bdc396bdd60adac76eec758
+HTML blob: 0967b45c2dc37a62e7df93eb8138ed8f6401bbf1
+
+## Code-level tests performed
+
+A Node.js fixture test reproduced the current paste formatting function and verified this unindented snippet formats as expected:
+
+Input:
+def greet(name):
+if name:
+print("Hello", name)
+else:
+print("Hello, stranger")
+greet("Kaleb")
+
+Expected:
+def greet(name):
+    if name:
+        print("Hello", name)
+    else:
+        print("Hello, stranger")
+greet("Kaleb")
+
+A second Node.js fixture test reproduced the shared newline insertion function and verified sequential Enter after def creates four spaces and Enter after a nested if creates eight spaces.
+
+These are fixture tests of the logic, not an actual Android virtual-keyboard test, not an actual mobile browser DOM test, and not a Pyodide run.
+
+## Deployment state at the moment of this entry
+
+- CSS commit 7322014...: Vercel READY, deployment dpl_9EBsJHw73kPLCDizAFV5Ea8suXk2, URL https://pylearn-3xyhqoagd-yabu528s-projects.vercel.app
+- JS commit 4554b171...: Vercel READY, deployment dpl_G5cSL9uZ4HvBQd1wMiJPC4gwzFGS, URL https://pylearn-jsc3hwr6v-yabu528s-projects.vercel.app
+- Latest HTML cache-bust commit fd718d...: Vercel deployment dpl_DXDWXMxqvkxptLvudDk1NMNNZ3kE was BUILDING at the moment of inspection. Must check status again; do not send a stale preview URL as if it contains the final HTML cache-bust.
+
+## Next exact action for the next assistant
+
+1. Check Vercel deployment dpl_DXDWXMxqvkxptLvudDk1NMNNZ3kE until READY; verify it is built from commit fd718d... (or a later documentation-only descendant).
+2. Fetch the deployed HTML and verify it references smart-editor-20261129-3.
+3. Fetch the exact deployed style.css and script.js assets and verify the grid row constraint and beforeinput fallback are in their response bodies.
+4. Then send only the latest exact preview URL to the user.
+5. Ask for two focused device checks only:
+   - Put 30+ lines in the editor and swipe inside the code area; the textarea itself should scroll.
+   - Use the Samsung keyboard: type def greet(name):, press Enter, type if name:, press Enter; cursor should move to a line indented by eight spaces.
+6. Do not ask the user to rerun the entire old test suite. Once these two features are confirmed, proceed to the paste and actual Pyodide run checks.
+7. No production merge without explicit approval.
+
+## External-memory policy reiterated
+
+User does not want the GitHub handover to be merely a summary. Append detailed chronological records including verbatim user-visible messages when available, screenshot findings, source inspection evidence, failed attempts, exact fixes, tests, expected results, URLs, branch names, commits and blob IDs, and unresolved questions. Do not overwrite prior errors; preserve them as historical evidence. Acknowledge limitations: unavailable historical chat transcripts cannot be reconstructed verbatim, and hidden model reasoning is not exportable. Do not claim the archive contains data that was not available to the session.
