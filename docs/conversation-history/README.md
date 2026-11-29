@@ -4,7 +4,7 @@ This branch stores durable ChatGPT handover notes for the PyLearn project. It is
 
 ## Records
 
-- [2026-11-29 — Smart Python editor](./2026-11-29-smart-python-editor.md): indentation and multiline paste failures, Android touch scrolling, UI cleanup, cache-busting root cause, implementation commit/blob IDs, verification results, preview URL, and next-chat instructions.
+- [2026-11-29 — Smart Python editor](./2026-11-29-smart-python-editor.md): detailed chronological handover, earlier indentation and multiline-paste failures, Android touch-scroll requirements, cache-busting investigation, the screenshot-confirmed missing `.sr-only` CSS root cause, exact corrective commit/blob IDs, what is verified versus pending, exact retest snippets, and external-memory operating rules.
 
 ## Update rules
 
