@@ -1884,7 +1884,7 @@ function insertPythonEditorNewline(editor){
   let before=value.slice(lineStart,start);
   let indent=(before.match(/^ */)||[""])[0].length;
   const trimmed=before.trim();
-  const dedentLine=/^(else|elif\\b|except\\b|finally)\\b.*:\\s*$/.test(trimmed);
+  const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
 
   if(start===end && dedentLine && indent>=4){
     before=before.slice(4);
@@ -1900,7 +1900,7 @@ function insertPythonEditorNewline(editor){
   }
 
   const nextIndent=indent+(isPythonBlockHeader(before)?4:0);
-  editor.setRangeText("\\n"+" ".repeat(nextIndent),start,end,"end");
+  editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
   updateEditorLineNumbers();
 }
 
