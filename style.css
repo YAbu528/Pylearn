@@ -905,3 +905,81 @@ button:disabled {
  .note-rich-editor{min-height:260px;max-height:60vh;padding:13px;font-size:14px}
  .note-link-dialog{width:min(100%,390px)}
 }
+
+
+/* Smart Python editor: readable line gutter and beginner-friendly indentation. */
+.playground-editor-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.editor-header-tools{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  min-width:0;
+}
+.editor-mode-label{
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.editor-code-wrap{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  min-width:0;
+  height:360px;
+  overflow:hidden;
+  background:#080a10;
+}
+.editor-gutter{
+  height:360px;
+  overflow:hidden;
+  padding:20px 9px 20px 0;
+  border-right:1px solid rgba(152,160,181,.12);
+  color:#69718a;
+  text-align:right;
+  user-select:none;
+  pointer-events:none;
+}
+.editor-gutter pre{
+  margin:0;
+  white-space:pre;
+  font:14px/1.7 "SFMono-Regular",Consolas,monospace;
+}
+.editor-panel .editor-code-wrap textarea{
+  height:360px;
+  min-height:360px;
+  overflow:auto;
+  resize:vertical;
+  white-space:pre;
+  tab-size:4;
+  -moz-tab-size:4;
+  background-color:#080a10;
+  background-image:repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent 31px,
+    rgba(152,160,181,.075) 32px,
+    transparent 33px
+  );
+  background-position:20px 0;
+  line-height:1.7;
+  overscroll-behavior:contain;
+  touch-action:pan-x pan-y;
+}
+.editor-panel .editor-code-wrap textarea:focus-visible{
+  outline:2px solid rgba(96,165,250,.28);
+  outline-offset:-2px;
+}
+@media(max-width:640px){
+  .playground-editor-header{align-items:flex-start;flex-wrap:wrap}
+  .editor-header-tools{width:100%;justify-content:space-between;gap:7px}
+  .editor-mode-label{font-size:10px}
+  .editor-code-wrap{grid-template-columns:40px minmax(0,1fr)}
+  .editor-gutter{padding-right:7px}
+  .editor-gutter pre,.editor-panel .editor-code-wrap textarea{font-size:13px}
+}
