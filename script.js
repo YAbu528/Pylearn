@@ -1799,9 +1799,110 @@ function nextLesson(){
   if(current<lessons.length-1){selectLesson(current+1);go("learn")}
 }
 
-function loadLesson(){ $("editor").value=lessons[current].code; go("playground"); toast("Example loaded into the playground."); }
-function starter(){ $("editor").value='name = "Python"\nprint(f"Hello, {name}!")\nprint("2 + 3 =", 2 + 3)' }
-function clearEditor(){ $("editor").value="" }
+function updateEditorLineNumbers(){
+  const editor=$("editor"), lines=$("editorLines"), gutter=$("editorGutter");
+  if(!editor || !lines || !gutter) return;
+  const count=editor.value.split("\n").length;
+  lines.textContent=Array.from({length:count},(_,index)=>index+1).join("\n");
+  gutter.scrollTop=editor.scrollTop;
+}
+
+function indentEditorSelection(outdent=false){
+  const editor=$("editor");
+  if(!editor) return;
+  const value=editor.value, start=editor.selectionStart, end=editor.selectionEnd;
+  const firstLineStart=value.lastIndexOf("\n",start-1)+1;
+  const lastNewline=value.indexOf("\n",end);
+  const lastLineEnd=lastNewline===-1?value.length:lastNewline;
+  if(start===end){
+    if(!outdent) editor.setRangeText("    ",start,end,"end");
+    else {
+      const before=value.slice(firstLineStart,start);
+      const match=before.match(/(?: {1,4}|\t)$/);
+      if(match) editor.setRangeText("",start-match[0].length,start,"end");
+    }
+    updateEditorLineNumbers();
+    return;
+  }
+  const selected=value.slice(firstLineStart,lastLineEnd);
+  const rows=selected.split("\n");
+  let firstDelta=0,totalDelta=0;
+  const changed=rows.map((row,index)=>{
+    if(!outdent){totalDelta+=4;if(index===0)firstDelta=4;return "    "+row;}
+    const match=row.match(/^(?: {1,4}|\t)/);
+    if(!match)return row;
+    totalDelta-=match[0].length;
+    if(index===0)firstDelta=-match[0].length;
+    return row.slice(match[0].length);
+  }).join("\n");
+  editor.setRangeText(changed,firstLineStart,lastLineEnd,"select");
+  editor.setSelectionRange(Math.max(firstLineStart,start+firstDelta),Math.max(firstLineStart,end+totalDelta));
+  updateEditorLineNumbers();
+}
+
+function handlePythonEditorKeydown(event){
+  const editor=event.currentTarget;
+  if(event.key==="Tab"){
+    event.preventDefault();
+    indentEditorSelection(event.shiftKey);
+    return;
+  }
+  if(event.key==="Enter" && !event.isComposing){
+    event.preventDefault();
+    const value=editor.value;
+    let start=editor.selectionStart, end=editor.selectionEnd;
+    const lineStart=value.lastIndexOf("\n",start-1)+1;
+    let before=value.slice(lineStart,start);
+    let indent=(before.match(/^ */)||[""])[0].length;
+    const trimmed=before.trim();
+    const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
+    if(dedentLine && indent>=4){
+      before=before.slice(4);
+      editor.setRangeText(before,lineStart,start,"start");
+      start=lineStart+before.length;
+      end=Math.max(start,end);
+      indent-=4;
+    }else if(!trimmed && indent>0){
+      before="";
+      editor.setRangeText("",lineStart,start,"start");
+      start=lineStart;
+      end=Math.max(start,end);
+      indent=Math.max(0,indent-4);
+    }
+    const code=before.replace(/#.*$/,"").trimEnd();
+    const opensBlock=/^(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/.test(code) && /:\s*$/.test(code);
+    const nextIndent=indent+(opensBlock?4:0);
+    editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
+    updateEditorLineNumbers();
+    return;
+  }
+  if(event.key==="Backspace" && editor.selectionStart===editor.selectionEnd){
+    const start=editor.selectionStart;
+    const lineStart=editor.value.lastIndexOf("\n",start-1)+1;
+    const before=editor.value.slice(lineStart,start);
+    if(before.length>0 && /^ +$/.test(before)){
+      event.preventDefault();
+      const remove=before.length%4 || Math.min(4,before.length);
+      editor.setRangeText("",start-remove,start,"end");
+      updateEditorLineNumbers();
+      return;
+    }
+  }
+  if(event.key==="Home" && !event.shiftKey){
+    const start=editor.selectionStart;
+    const lineStart=editor.value.lastIndexOf("\n",start-1)+1;
+    const line=editor.value.slice(lineStart);
+    const firstContent=line.search(/\S/);
+    if(firstContent>=0){
+      const target=lineStart+(start===lineStart+firstContent?0:firstContent);
+      if(target!==start){event.preventDefault();editor.setSelectionRange(target,target);}
+    }
+  }
+}
+
+function loadLesson(){ $("editor").value=lessons[current].code; updateEditorLineNumbers(); go("playground"); toast("Example loaded into the playground."); }
+function starter(){ $("editor").value='name = "Python"\nprint(f"Hello, {name}!")\nprint("2 + 3 =", 2 + 3)'; updateEditorLineNumbers(); }
+function clearEditor(){ $("editor").value=""; updateEditorLineNumbers(); }
 function clearOutput(){ $("output").textContent="" }
 
 async function runPython(){
@@ -1987,7 +2088,20 @@ document.addEventListener("keydown",event=>{
     if(commands[key]){event.preventDefault();formatLessonNote(commands[key])}
   }
 });
-$("editor").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runPython()}});
+const pythonEditor=$("editor");
+if(pythonEditor){
+  pythonEditor.addEventListener("keydown",event=>{
+    if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){
+      event.preventDefault();
+      runPython();
+      return;
+    }
+    handlePythonEditorKeydown(event);
+  });
+  pythonEditor.addEventListener("input",updateEditorLineNumbers);
+  pythonEditor.addEventListener("scroll",updateEditorLineNumbers,{passive:true});
+  updateEditorLineNumbers();
+}
 
 
 if (uiStorage.getItem("pylearn_theme") === "light") {
