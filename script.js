@@ -1846,19 +1846,34 @@ function isPythonBlockHeader(line){
 
 function formatPastedPython(source){
   const rows=source.replace(/\r\n?/g,"\n").split("\n");
-  if(rows.length<2 || rows.every(row=>!row.trim())) return source;
   const nonblank=rows.filter(row=>row.trim());
-  const hasIndent=nonblank.some(row=>/^\s+/.test(row));
-  if(hasIndent) return source;
-  let level=0;
-  return rows.map(row=>{
-    const trimmed=row.trim();
-    if(!trimmed) return "";
-    if(/^(else\b|elif\b|except\b|finally\b)/.test(trimmed)) level=Math.max(0,level-1);
-    const formatted="    ".repeat(level)+trimmed;
-    if(isPythonBlockHeader(trimmed)) level++;
-    return formatted;
-  }).join("\n");
+  if(nonblank.length<2 || nonblank.some(row=>/^\s+/.test(row))) return source;
+
+  const functionParents=new Map();
+  let level=0, previousWasTerminal=false;
+  const formatted=[];
+  for(const raw of rows){
+    const line=raw.trim();
+    if(!line){formatted.push("");continue;}
+
+    const functionCall=line.match(/^([A-Za-z_]\w*)\s*\(/);
+    if(functionCall && functionParents.has(functionCall[1])){
+      level=functionParents.get(functionCall[1]);
+    }else if(previousWasTerminal){
+      level=Math.max(0,level-1);
+    }
+
+    if(/^(else\b|elif\b|except\b|finally\b)/.test(line)) level=Math.max(0,level-1);
+
+    formatted.push("    ".repeat(level)+line);
+
+    const defMatch=line.match(/^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/);
+    if(defMatch) functionParents.set(defMatch[1],level);
+
+    previousWasTerminal=/^(return\b|raise\b|break\b|continue\b|pass\b)/.test(line);
+    if(isPythonBlockHeader(line)) level++;
+  }
+  return formatted.join("\n");
 }
 
 function handlePythonEditorKeydown(event){
@@ -1877,6 +1892,7 @@ function handlePythonEditorKeydown(event){
     let indent=(before.match(/^ */)||[""])[0].length;
     const trimmed=before.trim();
     const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
+
     if(start===end && dedentLine && indent>=4){
       before=before.slice(4);
       editor.setRangeText(before,lineStart,start,"start");
@@ -1889,8 +1905,8 @@ function handlePythonEditorKeydown(event){
       end=start;
       indent=Math.max(0,indent-4);
     }
-    const opensBlock=isPythonBlockHeader(before);
-    const nextIndent=indent+(opensBlock?4:0);
+
+    const nextIndent=indent+(isPythonBlockHeader(before)?4:0);
     editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
     updateEditorLineNumbers();
     return;
