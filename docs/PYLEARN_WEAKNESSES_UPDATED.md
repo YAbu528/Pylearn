@@ -3013,3 +3013,15 @@ All three files were independently fetched from feature branch `feat/server-auth
 - Static validation completed: JavaScript parses successfully; source checks confirm line-number wiring, Enter indentation, block-header recognition, compound-keyword outdent, Tab/Shift+Tab, line-gutter styles, starter/clear/load line-number refresh, and stylesheet cache version.
 - Manual browser testing has not yet been completed. Required preview checks on the user's Samsung Galaxy A15: nested if/else and elif; nested for/while loops; functions and classes; try/except/finally; Tab and Shift+Tab on single and selected lines; Backspace/Home; long lines and scrolling; mobile Enter behavior; starter/load/clear; Ctrl/Cmd+Enter; Python output and Program Input. Confirm no horizontal page overflow, theme mismatch, or regression in the editor layout.
 - Do not merge until the preview is deployed, the user has tested it on the phone, and the user explicitly approves the merge.
+
+
+### Smart Python editor correction — 2026-11-29
+
+The first indentation implementation was reported as partially broken in mobile testing. The correction on branch `ux/smart-python-indentation-20261129` addresses the confirmed causes and adds the requested editor UX changes:
+
+- Nested block detection now trims leading indentation before checking Python block headers. This fixes the failure where an indented `if` inside a function did not trigger another indentation level.
+- Multi-line paste now formats wholly unindented Python snippets by inferring indentation from block headers and clause dedents. Already-indented pasted snippets are left unchanged.
+- The editor toolbar is simplified to a neutral “Python editor” label plus “Starter code” and “Clear”; instructional clutter is removed from the visible workspace.
+- The editor textarea now has explicit mobile touch scrolling, momentum scrolling, and bounded viewport sizing.
+
+**Still requires user verification on Android preview:** nested function/if/else and loop indentation, pasting unindented multi-line snippets, scrolling long code by touch, and checking that the editor remains comfortable at mobile width. No merge to production has been made.
