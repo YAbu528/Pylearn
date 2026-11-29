@@ -42,7 +42,7 @@
 <!-- Preload both theme logos so switching themes does not wait for an image download. -->
 <link rel="preload" as="image" href="assets/pylearn-logo-dark.png">
 <link rel="preload" as="image" href="assets/pylearn-logo-light.png">
-<link rel="stylesheet" href="style.css?v=learning-journey-20261118-2">
+<link rel="stylesheet" href="style.css?v=smart-indentation-20261129-1">
 </head>
 <body>
 <header class="topbar">
@@ -404,10 +404,19 @@ name = <s>"Python"</s>
   </div>
   <div class="playground">
     <div class="editor-panel">
-      <header>playground.py <div><button onclick="starter()">Starter</button><button onclick="clearEditor()">Clear</button></div></header>
-      <textarea id="editor" spellcheck="false">name = "Python"
+      <header class="playground-editor-header">
+        <span>playground.py</span>
+        <div class="editor-header-tools"><span class="editor-mode-label">4 spaces · Auto-indent on</span><button onclick="starter()">Starter</button><button onclick="clearEditor()">Clear</button></div>
+      </header>
+      <div class="editor-code-wrap">
+        <div class="editor-gutter" id="editorGutter" aria-hidden="true"><pre id="editorLines">1
+2
+3</pre></div>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor" aria-describedby="editorHelp">name = "Python"
 print(f"Hello, {name}!")
 print("2 + 3 =", 2 + 3)</textarea>
+      </div>
+      <span id="editorHelp" class="sr-only">Automatic four-space indentation is enabled. Press Tab to indent and Shift plus Tab to outdent. Use Control or Command plus Enter to run your code.</span>
       <footer><button class="primary" id="run" onclick="runPython()">▶ Run Python</button><button class="ghost" onclick="loadLesson()">Load lesson</button><button class="ghost" onclick="clearEditor()">Clear code</button><small id="runCount">Ready</small></footer>
     </div>
     <div class="output-panel">
