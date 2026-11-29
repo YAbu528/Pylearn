@@ -1824,8 +1824,7 @@ function indentEditorSelection(outdent=false){
     updateEditorLineNumbers();
     return;
   }
-  const selected=value.slice(firstLineStart,lastLineEnd);
-  const rows=selected.split("\n");
+  const rows=value.slice(firstLineStart,lastLineEnd).split("\n");
   let firstDelta=0,totalDelta=0;
   const changed=rows.map((row,index)=>{
     if(!outdent){totalDelta+=4;if(index===0)firstDelta=4;return "    "+row;}
@@ -1838,6 +1837,28 @@ function indentEditorSelection(outdent=false){
   editor.setRangeText(changed,firstLineStart,lastLineEnd,"select");
   editor.setSelectionRange(Math.max(firstLineStart,start+firstDelta),Math.max(firstLineStart,end+totalDelta));
   updateEditorLineNumbers();
+}
+
+function isPythonBlockHeader(line){
+  const code=line.replace(/#.*$/,"").trim();
+  return /^(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/.test(code) && /:\s*$/.test(code);
+}
+
+function formatPastedPython(source){
+  const rows=source.replace(/\r\n?/g,"\n").split("\n");
+  if(rows.length<2 || rows.every(row=>!row.trim())) return source;
+  const nonblank=rows.filter(row=>row.trim());
+  const hasIndent=nonblank.some(row=>/^\s+/.test(row));
+  if(hasIndent) return source;
+  let level=0;
+  return rows.map(row=>{
+    const trimmed=row.trim();
+    if(!trimmed) return "";
+    if(/^(else\b|elif\b|except\b|finally\b)/.test(trimmed)) level=Math.max(0,level-1);
+    const formatted="    ".repeat(level)+trimmed;
+    if(isPythonBlockHeader(trimmed)) level++;
+    return formatted;
+  }).join("\n");
 }
 
 function handlePythonEditorKeydown(event){
@@ -1855,23 +1876,20 @@ function handlePythonEditorKeydown(event){
     let before=value.slice(lineStart,start);
     let indent=(before.match(/^ */)||[""])[0].length;
     const trimmed=before.trim();
-    const hasSelection=start!==end;
     const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
-    if(!hasSelection && dedentLine && indent>=4){
+    if(start===end && dedentLine && indent>=4){
       before=before.slice(4);
       editor.setRangeText(before,lineStart,start,"start");
       start=lineStart+before.length;
-      end=Math.max(start,end);
+      end=start;
       indent-=4;
-    }else if(!hasSelection && !trimmed && indent>0){
-      before="";
+    }else if(start===end && !trimmed && indent>0){
       editor.setRangeText("",lineStart,start,"start");
       start=lineStart;
-      end=Math.max(start,end);
+      end=start;
       indent=Math.max(0,indent-4);
     }
-    const code=before.replace(/#.*$/,"").trimEnd();
-    const opensBlock=/^(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/.test(code) && /:\s*$/.test(code);
+    const opensBlock=isPythonBlockHeader(before);
     const nextIndent=indent+(opensBlock?4:0);
     editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
     updateEditorLineNumbers();
@@ -2098,6 +2116,15 @@ if(pythonEditor){
       return;
     }
     handlePythonEditorKeydown(event);
+  });
+  pythonEditor.addEventListener("paste",event=>{
+    const pasted=event.clipboardData?.getData("text/plain");
+    if(!pasted || !pasted.includes("\n")) return;
+    const formatted=formatPastedPython(pasted);
+    if(formatted===pasted) return;
+    event.preventDefault();
+    pythonEditor.setRangeText(formatted,pythonEditor.selectionStart,pythonEditor.selectionEnd,"end");
+    updateEditorLineNumbers();
   });
   pythonEditor.addEventListener("input",updateEditorLineNumbers);
   pythonEditor.addEventListener("scroll",updateEditorLineNumbers,{passive:true});
