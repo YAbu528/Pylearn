@@ -1839,41 +1839,115 @@ function indentEditorSelection(outdent=false){
   updateEditorLineNumbers();
 }
 
+function pythonCodeOutsideStrings(line){
+  let code="", quote=null, triple=false, escaped=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i], next=line[i+1], third=line[i+2];
+    if(!quote && ch==="#") break;
+    if(!quote && (ch==="'" || ch==='"')){
+      if(next===ch && third===ch){quote=ch;triple=true;i+=2;continue;}
+      quote=ch;triple=false;continue;
+    }
+    if(quote){
+      if(escaped){escaped=false;continue;}
+      if(ch==="\\"){escaped=true;continue;}
+      if(triple && ch===quote && next===quote && third===quote){quote=null;triple=false;i+=2;continue;}
+      if(!triple && ch===quote){quote=null;continue;}
+      continue;
+    }
+    code+=ch;
+  }
+  return {code,openTriple:!!quote&&triple,quote};
+}
+
+function pythonLexicalState(text){
+  const stack=[];
+  let quote=null,triple=false,escaped=false,comment=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1],third=text[i+2];
+    if(comment){if(ch==="\n")comment=false;continue;}
+    if(!quote && ch==="#"){comment=true;continue;}
+    if(!quote && (ch==="'"||ch==='"')){
+      if(next===ch&&third===ch){quote=ch;triple=true;i+=2;continue;}
+      quote=ch;triple=false;continue;
+    }
+    if(quote){
+      if(escaped){escaped=false;continue;}
+      if(ch==="\\"){escaped=true;continue;}
+      if(triple&&ch===quote&&next===quote&&third===quote){quote=null;triple=false;i+=2;continue;}
+      if(!triple&&ch===quote){quote=null;continue;}
+      continue;
+    }
+    if(ch==="("||ch==="["||ch==="{")stack.push({ch,index:i});
+    else if(ch===")"||ch==="]"||ch==="}"){const expected={")":"(","]":"[","}":"{"}[ch];if(stack.length&&stack[stack.length-1].ch===expected)stack.pop();}
+  }
+  return {stack,insideTriple:!!quote&&triple};
+}
+
+function pythonHeaderKind(line){
+  const code=pythonCodeOutsideStrings(line).code.trim();
+  if(!code || !/:\\s*$/.test(code)) return "";
+  const match=code.match(/^(async\\s+def|async\\s+for|async\\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\\b/);
+  return match?match[1]:"";
+}
+
 function isPythonBlockHeader(line){
-  const code=line.replace(/#.*$/,"").trim();
-  return /^(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/.test(code) && /:\s*$/.test(code);
+  return !!pythonHeaderKind(line);
+}
+
+function pythonClauseDedent(line,indent){
+  const code=pythonCodeOutsideStrings(line).code.trim();
+  if(indent<4) return 0;
+  if(/^(elif|else|except|finally)\\b/.test(code)) return 4;
+  if(/^case\\b/.test(code) && indent>=8) return 4;
+  return 0;
+}
+
+function getPythonNextIndent(value,cursor){
+  const lineStart=value.lastIndexOf("\\n",cursor-1)+1;
+  const before=value.slice(lineStart,cursor);
+  const leading=(before.match(/^ */)||[""])[0].length;
+  const current=before.trim();
+  const state=pythonLexicalState(value.slice(0,cursor));
+  if(state.insideTriple) return leading;
+
+  if(state.stack.length){
+    const opener=state.stack[state.stack.length-1];
+    const openerLineStart=value.lastIndexOf("\\n",opener.index-1)+1;
+    const openerColumn=opener.index-openerLineStart;
+    const afterOpener=value.slice(opener.index+1,cursor).split("\\n")[0];
+    return openerColumn+(afterOpener.trim()?afterOpener.length-afterOpener.trimStart().length+1:4);
+  }
+
+  let baseIndent=leading;
+  const dedent=pythonClauseDedent(current,baseIndent);
+  baseIndent=Math.max(0,baseIndent-dedent);
+  if(!current) return Math.max(0,baseIndent-4);
+  return baseIndent+(isPythonBlockHeader(current)?4:0);
 }
 
 function formatPastedPython(source){
-  const rows=source.replace(/\r\n?/g,"\n").split("\n");
+  const normalized=source.replace(/\\r\\n?/g,"\\n");
+  const rows=normalized.split("\\n");
   const nonblank=rows.filter(row=>row.trim());
-  if(nonblank.length<2 || nonblank.some(row=>/^\s+/.test(row))) return source;
+  if(nonblank.length<2 || nonblank.some(row=>/^\\s+/.test(row))) return source;
 
-  const functionParents=new Map();
-  let level=0, previousWasTerminal=false;
+  let level=0;
   const formatted=[];
+  let tripleQuote=null;
   for(const raw of rows){
-    const line=raw.trim();
-    if(!line){formatted.push("");continue;}
-
-    const functionCall=line.match(/^([A-Za-z_]\w*)\s*\(/);
-    if(functionCall && functionParents.has(functionCall[1])){
-      level=functionParents.get(functionCall[1]);
-    }else if(previousWasTerminal){
-      level=Math.max(0,level-1);
-    }
-
-    if(/^(else\b|elif\b|except\b|finally\b)/.test(line)) level=Math.max(0,level-1);
-
-    formatted.push("    ".repeat(level)+line);
-
-    const defMatch=line.match(/^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/);
-    if(defMatch) functionParents.set(defMatch[1],level);
-
-    previousWasTerminal=/^(return\b|raise\b|break\b|continue\b|pass\b)/.test(line);
-    if(isPythonBlockHeader(line)) level++;
+    if(!raw.trim()){formatted.push("");continue;}
+    const lexical=pythonCodeOutsideStrings(raw);
+    const code=lexical.code.trim();
+    if(tripleQuote){formatted.push("    ".repeat(level)+raw.trim());if(raw.includes(tripleQuote.repeat(3)))tripleQuote=null;continue;}
+    if(/^(elif|else|except|finally)\\b/.test(code)) level=Math.max(0,level-1);
+    if(/^case\\b/.test(code)) level=Math.max(1,level);
+    formatted.push("    ".repeat(level)+raw.trim());
+    const quoteMatch=raw.match(/(?:^|[^\\\\])("""|''')/);
+    if(quoteMatch&&!raw.includes(quoteMatch[1]+quoteMatch[1][0])) tripleQuote=quoteMatch[1][0];
+    if(isPythonBlockHeader(raw)) level++;
   }
-  return formatted.join("\n");
+  return formatted.join("\\n");
 }
 
 function insertPythonEditorNewline(editor){
