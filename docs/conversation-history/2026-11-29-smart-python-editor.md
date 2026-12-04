@@ -568,3 +568,68 @@ A local Node fixture run of the helper logic passed checks for def, class, for, 
 
 Important: this was a local fixture test of copied helper logic and a successful asset fetch, not a full JavaScript syntax check of the entire production bundle, not a real browser editing session, not a Samsung keyboard test, and not a real Pyodide execution. Do not call the feature finished. The next step is broad acceptance testing of real editor interactions on the user's Android preview, then fix uncovered gaps. Production main remains untouched and no merge was authorized.
 
+
+---
+# 2026-12-04 — GitHub-hosted preview and TinyFish inspection
+
+User request:
+"Okay. First of all, I don't have time to test all that. So what you're going to do is that when you're making deployments in Vercel, you can't access them using your plugins, which is TinyFish. So make a direct preview on GitHub page without using Vercel, so that you can use TinyFish to inspect all the changes and test them yourself. And also, after you did that, tell me in which branch this conversation is saved, in which branch, its name, its path, everything."
+
+Repository: YAbu528/Pylearn
+Feature branch: ux/smart-python-indentation-20261129
+Conversation-memory branch: memory/conversation-history-2026-11-29
+
+## GitHub-branch-backed browser preview
+The repo already had an older preview/index.html on the feature branch, but it was stale. Replaced it with a copy of current feature-branch index.html:
+- Added base href to https://yabu528.github.io/Pylearn/ so existing relative images/data/assets continue to load from published production Pages.
+- Repointed style.css and script.js to raw.githubusercontent.com URLs for branch ux/smart-python-indentation-20261129.
+- Added noindex,nofollow.
+- Added visible banner: "PyLearn preview · feature branch · not production".
+- This is rendered through htmlpreview.github.io and is NOT a separate GitHub Pages deployment/domain. Publishing the feature branch to the repository's single configured GitHub Pages site would replace production. This preview approach leaves production Pages untouched.
+Exact URL:
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/YAbu528/Pylearn/ux/smart-python-indentation-20261129/preview/index.html
+
+Preview file path: preview/index.html
+Commit: bd6886eb6e8d624f1764878672e8390358a0bc9c
+Blob: 79f707bb9116cda93a7fcee6403117e5f7570910
+
+The wrapper loads editor CSS/JS from the feature branch; non-editor assets and data resolve against the production Pages base URL. Auth initialization displayed an error in TinyFish; no account data was modified.
+
+## TinyFish run
+Run ID: d3d6b207-a638-4781-adca-2f10ff47087d
+Run URL: https://agent.tinyfish.ai/runs/d3d6b207-a638-4781-adca-2f10ff47087d
+Status: completed.
+Confirmed: page loads; title PyLearn — Interactive Python School; preview banner and branch URL visible; editor #editor, Run #run, output #output, Starter, Clear and Load lesson controls present.
+Auth service error in browser: "The sign-in service could not load. Check your internet connection and refresh the page."
+Python engine showed Loading Python… / Initializing Python… during inspection.
+TinyFish could not directly interact with the editor textbox in this run, so it did NOT test Enter indentation, typing or execution. Do not claim those tests passed.
+No login, data changes, production deployment or merge occurred.
+TinyFish reported wallet balance -$0.55 after this run. User prefers free/no-cost workflows; do not ask them to pay or frame payment as required unless they explicitly ask about TinyFish billing.
+
+## Current feature branch code refs
+Last editor code/cache commit before preview wrapper: fcffe384190329738753845df7922909ec8d5c70
+script.js blob: 331c399f1878a44306235be3f18ae8df7cc46aa0
+style.css blob: 1b2a114521870dc12664acf20375b63758ed203e
+index.html blob: 7b39efc62c86e9520008a50c1913ea4a3ef4510d
+HTML cache key: smart-editor-20261204-2
+Preview wrapper commit: bd6886eb6e8d624f1764878672e8390358a0bc9c
+Preview wrapper blob: 79f707bb9116cda93a7fcee6403117e5f7570910
+
+## Conversation memory location
+Repository: YAbu528/Pylearn
+Branch: memory/conversation-history-2026-11-29
+Detailed conversation record: docs/conversation-history/2026-11-29-smart-python-editor.md
+Index: docs/conversation-history/README.md
+Branch URL: https://github.com/YAbu528/Pylearn/tree/memory/conversation-history-2026-11-29
+Record URL: https://github.com/YAbu528/Pylearn/blob/memory/conversation-history-2026-11-29/docs/conversation-history/2026-11-29-smart-python-editor.md
+Index URL: https://github.com/YAbu528/Pylearn/blob/memory/conversation-history-2026-11-29/docs/conversation-history/README.md
+
+User expects more than a summary: retain chronological user messages verbatim when available, assistant actions/decisions, failures/corrections, screenshot interpretations, source paths, branches, commits, blob IDs, URLs, browser observations, test evidence and limitations. Never rewrite past failures as successes. This is a durable handover, not a verbatim export of unavailable separate chats or hidden reasoning.
+
+## Next steps
+- Keep feature branch isolated.
+- User says they do not have time to run large manual tests; do not ask them to.
+- TinyFish did not test editor interactions; wallet balance currently prevents another run. Be transparent and do not claim interactive browser tests.
+- Continue deterministic local tests or another free browser-testing route if available.
+- Continue toward reliable Python indentation; do not describe lightweight heuristics as complete CPython parser support.
+- No production merge/deploy without explicit approval.
