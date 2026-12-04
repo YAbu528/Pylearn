@@ -16,8 +16,8 @@ type LessonProgressContextValue = {
   completedCount: number;
   passedQuizCount: number;
   recordOpened: (lessonSlug: string) => void;
-  recordQuizPassed: (lessonSlug: string) => Promise<void>;
-  markCompleted: (lessonSlug: string) => Promise<boolean>;
+  recordQuizPassed: (lessonSlug: string) => void;
+  markCompleted: (lessonSlug: string) => boolean;
 };
 
 const LessonProgressContext = createContext<LessonProgressContextValue | null>(null);
@@ -42,8 +42,11 @@ function sanitizeProgress(value: unknown): Record<string, LessonProgressEntry> {
 export function LessonProgressProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Record<string, LessonProgressEntry>>({});
   const [storageReady, setStorageReady] = useState(false);
+  const [persistenceEnabled, setPersistenceEnabled] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
 
   useEffect(() => {
     let active = true;
@@ -51,25 +54,26 @@ export function LessonProgressProvider({ children }: { children: ReactNode }) {
       .then((stored) => {
         if (!active) return;
         if (stored) setProgress(sanitizeProgress(JSON.parse(stored)));
+        setPersistenceEnabled(true);
         setStorageReady(true);
       })
       .catch(() => {
         if (!active) return;
         setStorageError("Could not read saved progress from device storage.");
-        setStorageReady(false);
+        setStorageReady(true);
       });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (!storageReady) return;
+    if (!storageReady || !persistenceEnabled) return;
     const snapshot = JSON.stringify(progress);
     saveQueue.current = saveQueue.current
       .catch(() => undefined)
       .then(() => AsyncStorage.setItem(STORAGE_KEY, snapshot))
       .then(() => setStorageError(null))
       .catch(() => setStorageError("Progress changed, but this device could not save it."));
-  }, [progress, storageReady]);
+  }, [progress, storageReady, persistenceEnabled]);
 
   const recordOpened = useCallback((lessonSlug: string) => {
     setProgress((current) => ({
@@ -81,7 +85,7 @@ export function LessonProgressProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const recordQuizPassed = useCallback(async (lessonSlug: string) => {
+  const recordQuizPassed = useCallback((lessonSlug: string) => {
     setProgress((current) => ({
       ...current,
       [lessonSlug]: {
@@ -91,14 +95,13 @@ export function LessonProgressProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const markCompleted = useCallback(async (lessonSlug: string) => {
-    let allowed = false;
-    setProgress((current) => {
-      if ((current[lessonSlug]?.quizBestScore ?? 0) < 100) return current;
-      allowed = true;
-      return { ...current, [lessonSlug]: { ...current[lessonSlug], completed: true } };
-    });
-    return allowed;
+  const markCompleted = useCallback((lessonSlug: string) => {
+    if ((progressRef.current[lessonSlug]?.quizBestScore ?? 0) < 100) return false;
+    setProgress((current) => ({
+      ...current,
+      [lessonSlug]: { ...current[lessonSlug], completed: true },
+    }));
+    return true;
   }, []);
 
   const value = useMemo(() => {
