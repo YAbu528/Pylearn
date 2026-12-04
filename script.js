@@ -1952,28 +1952,21 @@ function formatPastedPython(source){
 
 function insertPythonEditorNewline(editor){
   if(!editor || editor.readOnly || editor.disabled) return;
-  const value=editor.value;
+  let value=editor.value;
   let start=editor.selectionStart, end=editor.selectionEnd;
   const lineStart=value.lastIndexOf("\n",start-1)+1;
-  let before=value.slice(lineStart,start);
-  let indent=(before.match(/^ */)||[""])[0].length;
-  const trimmed=before.trim();
-  const dedentLine=/^(else|elif\b|except\b|finally)\b.*:\s*$/.test(trimmed);
+  const before=value.slice(lineStart,start);
+  const indent=(before.match(/^ */)||[""])[0].length;
+  const dedent=pythonClauseDedent(before,indent);
 
-  if(start===end && dedentLine && indent>=4){
-    before=before.slice(4);
-    editor.setRangeText(before,lineStart,start,"start");
-    start=lineStart+before.length;
+  if(start===end && dedent>0){
+    editor.setRangeText("",lineStart,lineStart+dedent,"start");
+    start-=dedent;
     end=start;
-    indent-=4;
-  }else if(start===end && !trimmed && indent>0){
-    editor.setRangeText("",lineStart,start,"start");
-    start=lineStart;
-    end=start;
-    indent=Math.max(0,indent-4);
   }
 
-  const nextIndent=indent+(isPythonBlockHeader(before)?4:0);
+  value=editor.value;
+  const nextIndent=getPythonNextIndent(value,start);
   editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
   updateEditorLineNumbers();
 }
