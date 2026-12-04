@@ -531,3 +531,19 @@ Replaced the simplistic helper with a lightweight lexical scanner and context-aw
 The code has been changed, but this expanded engine has not yet been validated against a broad suite or the actual Samsung keyboard. Do not say it is finished. It is a lightweight heuristic engine, not a complete CPython parser or IDE formatter. Potential edge cases include deeply nested match/case, explicit backslash continuations, semicolon suites, multiline f-strings and complex paste indentation. Need inspect current source carefully for syntax validity, run JavaScript syntax checking and fixture tests for each syntax family, check Vercel deployment READY, and fetch the deployed JS to verify cache-busted source before sharing a preview.
 
 No production merge. The user has not approved it.
+
+
+## Additional continuation-alignment refinement — 2026-12-04
+
+A local Node.js fixture test of the context-based indentation helpers covered compound headers and clause dedenting. It exposed an improvement needed for multiline calls: when an opening bracket is followed by a newline and then the first argument, the next continuation should align with that first argument, rather than indenting relative to the opening bracket's column.
+
+Updated getPythonNextIndent to locate the first continuation argument after an open bracket and align subsequent lines to its indentation. If the opening bracket has inline content, it still aligns after the opening delimiter; if no argument has been entered, it uses a four-space continuation relative to the opener.
+
+Commit: 61eb0983b68598c084d14ae1f99bce094016bc9f
+Blob: 331c399f1878a44306235be3f18ae8df7cc46aa0
+Cache-bust commit: fcffe384190329738753845df7922909ec8d5c70
+HTML blob: 7b39efc62c86e9520008a50c1913ea4a3ef4510d
+New asset query version: smart-editor-20261204-2
+
+Local Node fixture tests passed for these headers: def, class, for, while, try, except, finally, with, async def, match, case, and nested if. Tests also confirmed else/except clause alignment and ignored colons/comment markers inside strings/comments. An initial expected value for a bracket continuation was corrected: hanging indentation after an opener at column 8 is column 12 when no first argument exists yet; after a first argument line exists, subsequent lines align with that argument. These were helper-level fixtures, not browser/Android tests.
+
