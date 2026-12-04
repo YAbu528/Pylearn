@@ -36,6 +36,7 @@ Open the project with an Expo Go version compatible with SDK 57. For standalone 
 - The previous five-tab APK was built by GitHub Actions and the user reports testing Home, Learn, Practice, Projects, Profile, and the Home links on a Samsung Galaxy A15. The user confirmed each destination opened as expected.
 - The previous five-lesson guided build passed GitHub Actions and the user confirmed its guided content, practice interactions, quiz/retry flow, navigation, scrolling, and remaining lesson routes on a Samsung Galaxy A15.
 - The expanded all-14 guided-learning change is newer than that device test. It still requires a fresh CI build and a follow-up device check; prior test evidence does not automatically cover this new build.
+- On 2026-12-04, a documentation-only build-refresh note was added to regenerate the release APK after the prior GitHub Actions artifact expired. No application source or runtime behavior is changed by this note.
 
 ## Next implementation stages
 
