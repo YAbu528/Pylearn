@@ -2,10 +2,12 @@ import { Link, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { lessons } from "@/data/lessons";
 import { palette, ScreenShell } from "@/components/screen-shell";
+import { useLessonProgress } from "@/state/lesson-progress";
 
 export default function LearnScreen() {
   const beginnerLessons = lessons.filter((lesson) => lesson.level === "BEGINNER");
   const intermediateLessons = lessons.filter((lesson) => lesson.level === "INTERMEDIATE");
+  const { progress, completedCount, passedQuizCount, storageReady, storageError } = useLessonProgress();
 
   return (
     <ScreenShell
@@ -14,15 +16,21 @@ export default function LearnScreen() {
       description="Start with the foundations, then build toward the tools used in real Python programs."
     >
       <View style={styles.summary}>
-        <Text style={styles.summaryNumber}>{lessons.length}</Text>
+        <Text style={styles.summaryNumber}>{completedCount}/{lessons.length}</Text>
         <View style={styles.summaryCopy}>
-          <Text style={styles.summaryTitle}>Lessons available</Text>
-          <Text style={styles.summaryDescription}>The first set of lessons from the existing PyLearn curriculum.</Text>
+          <Text style={styles.summaryTitle}>Lessons completed on this device</Text>
+          <Text style={styles.summaryDescription}>{passedQuizCount} quick checks passed · All lessons remain available</Text>
         </View>
       </View>
-      <LessonGroup title="PYTHON FOUNDATIONS" subtitle="Start here · Beginner" items={beginnerLessons} />
-      <LessonGroup title="BUILDING YOUR SKILLS" subtitle="Continue learning · Intermediate" items={intermediateLessons} />
-      <Text style={styles.note}>Your lesson choices are available offline in this build. Progress and XP are not being saved yet.</Text>
+      <LessonGroup title="PYTHON FOUNDATIONS" subtitle="Start here · Beginner" items={beginnerLessons} progress={progress} />
+      <LessonGroup title="BUILDING YOUR SKILLS" subtitle="Continue learning · Intermediate" items={intermediateLessons} progress={progress} />
+      <Text style={styles.note}>
+        {storageError
+          ? "Device storage could not be accessed. Progress may not survive closing the app."
+          : storageReady
+            ? "Progress is saved only on this device. It is not connected to your PyLearn account or XP."
+            : "Loading your device progress…"}
+      </Text>
     </ScreenShell>
   );
 }
@@ -31,10 +39,12 @@ function LessonGroup({
   title,
   subtitle,
   items,
+  progress,
 }: {
   title: string;
   subtitle: string;
   items: typeof lessons;
+  progress: Record<string, { completed?: boolean; quizBestScore?: number }>;
 }) {
   return (
     <View style={styles.group}>
@@ -44,6 +54,7 @@ function LessonGroup({
       </View>
       {items.map((lesson) => {
         const lessonNumber = lessons.findIndex((item) => item.slug === lesson.slug) + 1;
+        const lessonProgress = progress[lesson.slug];
         return (
           <Link key={lesson.slug} href={("/learn/" + lesson.slug) as Href} asChild>
             <Pressable
@@ -56,7 +67,9 @@ function LessonGroup({
               </View>
               <View style={styles.lessonCopy}>
                 <Text style={styles.lessonTitle}>{lesson.title}</Text>
-                <Text style={styles.lessonMeta}>{lesson.level} · READ & QUIZ</Text>
+                <Text style={styles.lessonMeta}>
+                  {lesson.level} · {lessonProgress?.completed ? "COMPLETED" : (lessonProgress?.quizBestScore ?? 0) >= 100 ? "QUIZ PASSED" : "READ & QUIZ"}
+                </Text>
               </View>
               <Text style={styles.arrow}>›</Text>
             </Pressable>
