@@ -1,15 +1,21 @@
 import { Link, useLocalSearchParams, type Href } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { lessons } from "@/data/lessons";
 import { guidedLessons } from "@/data/guided-lessons";
 import { palette } from "@/components/screen-shell";
+import { useLessonProgress } from "@/state/lesson-progress";
 
 export default function LessonDetailScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const lesson = lessons.find((item) => item.slug === lessonId);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [revealedPractice, setRevealedPractice] = useState<number[]>([]);
+  const { progress, recordOpened, recordQuizPassed, markCompleted, storageReady, storageError } = useLessonProgress();
+
+  useEffect(() => {
+    if (lesson) recordOpened(lesson.slug);
+  }, [lesson, recordOpened]);
 
   if (!lesson) {
     return (
@@ -24,7 +30,21 @@ export default function LessonDetailScreen() {
   const currentIndex = lessons.findIndex((item) => item.slug === lesson.slug);
   const nextLesson = lessons[currentIndex + 1];
   const guided = guidedLessons[lesson.slug];
+  const lessonProgress = progress[lesson.slug];
   const isCorrect = selectedAnswer === lesson.quiz.answerIndex;
+  const quizPassed = (lessonProgress?.quizBestScore ?? 0) >= 100;
+  const completed = lessonProgress?.completed === true;
+
+  function chooseAnswer(index: number) {
+    setSelectedAnswer(index);
+    if (index === lesson.quiz.answerIndex) {
+      void recordQuizPassed(lesson.slug);
+    }
+  }
+
+  async function completeLesson() {
+    await markCompleted(lesson.slug);
+  }
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -33,6 +53,11 @@ export default function LessonDetailScreen() {
         <Text style={styles.eyebrow}>LESSON {String(currentIndex + 1).padStart(2, "0")} · {lesson.level}</Text>
         <Text style={styles.title}>{lesson.title}</Text>
         <Text style={styles.body}>{lesson.intro}</Text>
+        {completed ? (
+          <View style={styles.progressPill}><Text style={styles.progressPillText}>✓ Lesson completed on this device</Text></View>
+        ) : quizPassed ? (
+          <View style={styles.progressPill}><Text style={styles.progressPillText}>✓ Quick check passed · Ready to complete</Text></View>
+        ) : null}
       </View>
 
       <LessonSection label="THE KEY IDEA" title="Understand the concept">
@@ -129,7 +154,7 @@ export default function LessonDetailScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: chosen, disabled: selectedAnswer !== null }}
                 disabled={selectedAnswer !== null}
-                onPress={() => setSelectedAnswer(index)}
+                onPress={() => chooseAnswer(index)}
                 style={({ pressed }) => [
                   styles.option,
                   chosen && (isCorrect ? styles.correctOption : styles.wrongOption),
@@ -158,7 +183,27 @@ export default function LessonDetailScreen() {
       </LessonSection>
 
       <View style={styles.footerActions}>
-        <Text style={styles.footerNote}>This quick check is interactive. Quiz scores and lesson completion are not saved yet.</Text>
+        <Text style={styles.footerNote}>
+          {storageError
+            ? "Device storage is unavailable. Your progress is visible for this session but could not be saved."
+            : storageReady
+              ? "Progress is saved on this device only. It is not synced to your PyLearn account yet."
+              : "Loading your saved progress…"}
+        </Text>
+        {quizPassed && !completed ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void completeLesson()}
+            style={({ pressed }) => [styles.completeButton, pressed && styles.nextPressed]}
+          >
+            <Text style={styles.completeButtonText}>Mark lesson complete</Text>
+          </Pressable>
+        ) : null}
+        {completed ? (
+          <View style={styles.completedNotice}>
+            <Text style={styles.completedNoticeText}>This lesson is complete on this device.</Text>
+          </View>
+        ) : null}
         {nextLesson ? (
           <Link href={("/learn/" + nextLesson.slug) as Href} asChild>
             <Pressable accessibilityRole="button" style={({ pressed }) => [styles.nextButton, pressed && styles.nextPressed]}>
@@ -248,6 +293,12 @@ const styles = StyleSheet.create({
   retryText: { color: palette.blue, fontSize: 12, fontWeight: "900" },
   footerActions: { gap: 12 },
   footerNote: { color: palette.muted, fontSize: 11, lineHeight: 17 },
+  completeButton: { alignItems: "center", backgroundColor: palette.blue, borderRadius: 13, paddingVertical: 14, paddingHorizontal: 16 },
+  completeButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  progressPill: { alignSelf: "flex-start", borderRadius: 20, backgroundColor: "#EAF7F0", paddingHorizontal: 11, paddingVertical: 7 },
+  progressPillText: { color: "#176B45", fontSize: 11, fontWeight: "800" },
+  completedNotice: { backgroundColor: palette.paleBlue, borderRadius: 12, padding: 12 },
+  completedNoticeText: { color: palette.ink, fontSize: 12, fontWeight: "700" },
   nextButton: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: palette.dark, borderRadius: 15, borderCurve: "continuous", padding: 16 },
   nextCopy: { flex: 1, gap: 4 },
   nextLabel: { color: "#9FB7FF", fontSize: 9, fontWeight: "900", letterSpacing: 1 },
