@@ -1850,7 +1850,7 @@ function pythonCodeOutsideStrings(line){
     }
     if(quote){
       if(escaped){escaped=false;continue;}
-      if(ch==="\\"){escaped=true;continue;}
+      if(ch==="\"){escaped=true;continue;}
       if(triple && ch===quote && next===quote && third===quote){quote=null;triple=false;i+=2;continue;}
       if(!triple && ch===quote){quote=null;continue;}
       continue;
@@ -1873,7 +1873,7 @@ function pythonLexicalState(text){
     }
     if(quote){
       if(escaped){escaped=false;continue;}
-      if(ch==="\\"){escaped=true;continue;}
+      if(ch==="\"){escaped=true;continue;}
       if(triple&&ch===quote&&next===quote&&third===quote){quote=null;triple=false;i+=2;continue;}
       if(!triple&&ch===quote){quote=null;continue;}
       continue;
@@ -1886,8 +1886,8 @@ function pythonLexicalState(text){
 
 function pythonHeaderKind(line){
   const code=pythonCodeOutsideStrings(line).code.trim();
-  if(!code || !/:\\s*$/.test(code)) return "";
-  const match=code.match(/^(async\\s+def|async\\s+for|async\\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\\b/);
+  if(!code || !/:\s*$/.test(code)) return "";
+  const match=code.match(/^(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/);
   return match?match[1]:"";
 }
 
@@ -1898,13 +1898,13 @@ function isPythonBlockHeader(line){
 function pythonClauseDedent(line,indent){
   const code=pythonCodeOutsideStrings(line).code.trim();
   if(indent<4) return 0;
-  if(/^(elif|else|except|finally)\\b/.test(code)) return 4;
-  if(/^case\\b/.test(code) && indent>=8) return 4;
+  if(/^(elif|else|except|finally)\b/.test(code)) return 4;
+  if(/^case\b/.test(code) && indent>=8) return 4;
   return 0;
 }
 
 function getPythonNextIndent(value,cursor){
-  const lineStart=value.lastIndexOf("\\n",cursor-1)+1;
+  const lineStart=value.lastIndexOf("\n",cursor-1)+1;
   const before=value.slice(lineStart,cursor);
   const leading=(before.match(/^ */)||[""])[0].length;
   const current=before.trim();
@@ -1913,9 +1913,9 @@ function getPythonNextIndent(value,cursor){
 
   if(state.stack.length){
     const opener=state.stack[state.stack.length-1];
-    const openerLineStart=value.lastIndexOf("\\n",opener.index-1)+1;
+    const openerLineStart=value.lastIndexOf("\n",opener.index-1)+1;
     const openerColumn=opener.index-openerLineStart;
-    const afterOpener=value.slice(opener.index+1,cursor).split("\\n")[0];
+    const afterOpener=value.slice(opener.index+1,cursor).split("\n")[0];
     return openerColumn+(afterOpener.trim()?afterOpener.length-afterOpener.trimStart().length+1:4);
   }
 
@@ -1927,10 +1927,10 @@ function getPythonNextIndent(value,cursor){
 }
 
 function formatPastedPython(source){
-  const normalized=source.replace(/\\r\\n?/g,"\\n");
-  const rows=normalized.split("\\n");
+  const normalized=source.replace(/\r\n?/g,"\n");
+  const rows=normalized.split("\n");
   const nonblank=rows.filter(row=>row.trim());
-  if(nonblank.length<2 || nonblank.some(row=>/^\\s+/.test(row))) return source;
+  if(nonblank.length<2 || nonblank.some(row=>/^\s+/.test(row))) return source;
 
   let level=0;
   const formatted=[];
@@ -1940,14 +1940,14 @@ function formatPastedPython(source){
     const lexical=pythonCodeOutsideStrings(raw);
     const code=lexical.code.trim();
     if(tripleQuote){formatted.push("    ".repeat(level)+raw.trim());if(raw.includes(tripleQuote.repeat(3)))tripleQuote=null;continue;}
-    if(/^(elif|else|except|finally)\\b/.test(code)) level=Math.max(0,level-1);
-    if(/^case\\b/.test(code)) level=Math.max(1,level);
+    if(/^(elif|else|except|finally)\b/.test(code)) level=Math.max(0,level-1);
+    if(/^case\b/.test(code)) level=Math.max(1,level);
     formatted.push("    ".repeat(level)+raw.trim());
-    const quoteMatch=raw.match(/(?:^|[^\\\\])("""|''')/);
+    const quoteMatch=raw.match(/(?:^|[^\\])("""|''')/);
     if(quoteMatch&&!raw.includes(quoteMatch[1]+quoteMatch[1][0])) tripleQuote=quoteMatch[1][0];
     if(isPythonBlockHeader(raw)) level++;
   }
-  return formatted.join("\\n");
+  return formatted.join("\n");
 }
 
 function insertPythonEditorNewline(editor){
