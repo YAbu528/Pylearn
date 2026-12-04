@@ -547,3 +547,24 @@ New asset query version: smart-editor-20261204-2
 
 Local Node fixture tests passed for these headers: def, class, for, while, try, except, finally, with, async def, match, case, and nested if. Tests also confirmed else/except clause alignment and ignored colons/comment markers inside strings/comments. An initial expected value for a bracket continuation was corrected: hanging indentation after an opener at column 8 is column 12 when no first argument exists yet; after a first argument line exists, subsequent lines align with that argument. These were helper-level fixtures, not browser/Android tests.
 
+
+
+## Latest deployed preview for expanded indentation — 2026-12-04
+
+Feature branch: ux/smart-python-indentation-20261129
+Latest feature-branch code/cache commit: fcffe384190329738753845df7922909ec8d5c70
+Vercel deployment ID: dpl_DQ8cJ3Va5zLeJoq5LwMFP2tV24Fp
+Deployment state: READY
+Exact preview: https://pylearn-h7818bnow-yabu528s-projects.vercel.app
+Deployment commit: fcffe384190329738753845df7922909ec8d5c70
+HTML cache query: smart-editor-20261204-2
+
+Fetched the exact deployed HTML and script asset:
+- HTML references smart-editor-20261204-2.
+- Script fetch returned success=true, HTTP 200, content-type application/javascript.
+- Served script contains pythonLexicalState, expanded match/case header recognition, first-argument continuation alignment, and the Android insertLineBreak beforeinput fallback.
+
+A local Node fixture run of the helper logic passed checks for def, class, for, while, try, except, finally, with, async def, match, case, nested if, else/except clause alignment, and ignored comment/string content. The first continuation indentation was refined to align to the first argument when it is present.
+
+Important: this was a local fixture test of copied helper logic and a successful asset fetch, not a full JavaScript syntax check of the entire production bundle, not a real browser editing session, not a Samsung keyboard test, and not a real Pyodide execution. Do not call the feature finished. The next step is broad acceptance testing of real editor interactions on the user's Android preview, then fix uncovered gaps. Production main remains untouched and no merge was authorized.
+
