@@ -42,7 +42,7 @@
 <!-- Preload both theme logos so switching themes does not wait for an image download. -->
 <link rel="preload" as="image" href="assets/pylearn-logo-dark.png">
 <link rel="preload" as="image" href="assets/pylearn-logo-light.png">
-<link rel="stylesheet" href="style.css?v=learning-journey-20261118-2">
+<link rel="stylesheet" href="style.css?v=smart-editor-20261204-2">
 </head>
 <body>
 <header class="topbar">
@@ -404,11 +404,20 @@ name = <s>"Python"</s>
   </div>
   <div class="playground">
     <div class="editor-panel">
-      <header>playground.py <div><button onclick="starter()">Starter</button><button onclick="clearEditor()">Clear</button></div></header>
-      <textarea id="editor" spellcheck="false">name = "Python"
+      <header class="playground-editor-header">
+        <span>playground.py</span>
+        <div class="editor-header-tools"><button type="button" onclick="starter()">Starter</button><button type="button" onclick="clearEditor()">Clear</button></div>
+      </header>
+      <div class="editor-code-wrap">
+        <div class="editor-gutter" id="editorGutter" aria-hidden="true"><pre id="editorLines">1
+2
+3</pre></div>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor" aria-describedby="editorHelp">name = "Python"
 print(f"Hello, {name}!")
 print("2 + 3 =", 2 + 3)</textarea>
-      <footer><button class="primary" id="run" onclick="runPython()">▶ Run Python</button><button class="ghost" onclick="loadLesson()">Load lesson</button><button class="ghost" onclick="clearEditor()">Clear code</button><small id="runCount">Ready</small></footer>
+      </div>
+      <span id="editorHelp" class="sr-only">Write Python code here. Press Tab to indent, Shift plus Tab to outdent, and Control or Command plus Enter to run.</span>
+      <footer><button class="primary" id="run" onclick="runPython()">▶ Run Python</button><button class="ghost" onclick="loadLesson()">Load lesson</button><small id="runCount">Ready</small></footer>
     </div>
     <div class="output-panel">
       <header>OUTPUT <button onclick="clearOutput()">Clear</button></header>
@@ -419,11 +428,6 @@ print("2 + 3 =", 2 + 3)</textarea>
     <div class="input-box">
       <div><b>⌨️ Program Input</b><span>One line per input() call</span></div>
       <textarea id="stdin" placeholder="Example:\nKaleb\n15"></textarea>
-    </div>
-    <div class="tips-box">
-      <b>💡 Playground tips</b>
-      <span>Ctrl/Cmd + Enter runs your code.</span>
-      <span>Use one line in Program Input for each input() call.</span>
     </div>
   </div>
   <div class="runtime-tools">
@@ -663,6 +667,6 @@ print("2 + 3 =", 2 + 3)</textarea>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=gitlab-sign-in-20261117-1"></script>
+<script src="script.js?v=smart-editor-20261204-2"></script>
 </body>
 </html>
