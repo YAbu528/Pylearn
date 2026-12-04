@@ -1850,7 +1850,7 @@ function pythonCodeOutsideStrings(line){
     }
     if(quote){
       if(escaped){escaped=false;continue;}
-      if(ch==="\"){escaped=true;continue;}
+      if(ch==="\\"){escaped=true;continue;}
       if(triple && ch===quote && next===quote && third===quote){quote=null;triple=false;i+=2;continue;}
       if(!triple && ch===quote){quote=null;continue;}
       continue;
@@ -1873,7 +1873,7 @@ function pythonLexicalState(text){
     }
     if(quote){
       if(escaped){escaped=false;continue;}
-      if(ch==="\"){escaped=true;continue;}
+      if(ch==="\\"){escaped=true;continue;}
       if(triple&&ch===quote&&next===quote&&third===quote){quote=null;triple=false;i+=2;continue;}
       if(!triple&&ch===quote){quote=null;continue;}
       continue;
