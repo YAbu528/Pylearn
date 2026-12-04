@@ -14,10 +14,11 @@ Native Android-first PyLearn application built with Expo, React Native, TypeScri
 - Each lesson has a native detail route, readable code sample, objectives, an interactive multiple-choice knowledge check with feedback/retry, and a next-lesson link.
 - All 14 lessons now include step-by-step explanations, common mistakes, and quick recaps. Eight lessons use the website's existing `deepData` material; the Functions lesson's guided explanation is derived from its existing lesson objectives, key idea, example, and challenge.
 - The first five foundation lessons retain the website's 15 optional ungraded practice tasks, with starter code, hints, and revealable sample solutions. No new practice tasks were invented for the other nine lessons; the optional-practice section is hidden when a lesson has no tasks.
-- Practice tasks are educational prompts only; no Python code execution, XP, lesson completion, or saved progress is connected yet.
+- Practice tasks are educational prompts only; no Python code execution or XP is connected.
+- Lesson opens, best quiz pass, and explicit lesson completion are now stored locally on the device using AsyncStorage. This is device-only progress, not account sync.
+- All 14 lessons remain accessible; progress does not lock later lessons.
+- XP, streaks, achievements, Supabase Auth, and cloud progress remain disconnected. The mobile app does not call Production reward endpoints.
 - Lesson content is bundled with the app; opening lessons does not require downloading a Python runtime.
-- Lesson completion, quiz scores, XP, account identity, and cloud progress are not saved or simulated yet.
-- Practice runtime, project catalog, authentication, and Supabase integration are not connected.
 - No Supabase credentials, production configuration, or user data are included.
 
 ## Local development
@@ -33,15 +34,14 @@ Open the project with an Expo Go version compatible with SDK 57. For standalone 
 
 ## Verification boundary
 
-- The previous five-tab APK was built by GitHub Actions and the user reports testing Home, Learn, Practice, Projects, Profile, and the Home links on a Samsung Galaxy A15. The user confirmed each destination opened as expected.
-- The previous five-lesson guided build passed GitHub Actions and the user confirmed its guided content, practice interactions, quiz/retry flow, navigation, scrolling, and remaining lesson routes on a Samsung Galaxy A15.
-- The expanded all-14 guided-learning change is newer than that device test. It still requires a fresh CI build and a follow-up device check; prior test evidence does not automatically cover this new build.
-- On 2026-12-04, a documentation-only build-refresh note was added to regenerate the release APK after the prior GitHub Actions artifact expired. No application source or runtime behavior is changed by this note.
+- The all-14 guided-learning build was user-reported as installed and tested on a Samsung Galaxy A15; the user confirmed the remaining lessons showed their guided features.
+- This local-progress implementation has not yet been built or device-tested. Wait for the new GitHub Actions run and then verify persistence, quiz scoring, explicit completion, app restart, and all-14 lesson access on the Galaxy A15.
+- The public GitHub Actions workflow is the intended no-cost validation path; no paid EAS build or paid Supabase resource is used.
 
 ## Next implementation stages
 
-1. Validate the curriculum build in GitHub Actions and test the lesson list, all lesson details, quizzes, retry behavior, next-lesson links, scrolling, and narrow-screen layout on the Galaxy A15.
-2. Test the all-14 guided-learning expansion on the Galaxy A15, then continue with learning progress and completion design after reviewing the existing web/backend data contracts.
-3. Design lesson completion and progress only after reviewing the existing web/backend data contracts and deciding how to avoid duplicate or conflicting state.
-4. Review mobile authentication and data contracts before any Supabase integration.
+1. Build and validate local progress with GitHub Actions, then test on the Galaxy A15.
+2. Complete the Dev-only synthetic reward verification matrix and authenticated verifier tests.
+3. Review mobile authentication, deep links, session storage, and account-switch behavior before connecting Supabase Auth.
+4. Design safe cross-device progress sync only after the reward and legacy website rollout boundary is approved.
 5. Design the Python playground only after a safe, zero-cost execution approach is established.
