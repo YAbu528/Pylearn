@@ -37,13 +37,13 @@ export default function LessonDetailScreen() {
 
   function chooseAnswer(index: number) {
     setSelectedAnswer(index);
-    if (index === lesson.quiz.answerIndex) {
-      void recordQuizPassed(lesson.slug);
+    if (index === lesson!.quiz.answerIndex) {
+      void recordQuizPassed(lesson!.slug);
     }
   }
 
   async function completeLesson() {
-    await markCompleted(lesson.slug);
+    await markCompleted(lesson!.slug);
   }
 
   return (
