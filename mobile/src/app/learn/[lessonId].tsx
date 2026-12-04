@@ -14,8 +14,8 @@ export default function LessonDetailScreen() {
   const { progress, recordOpened, recordQuizPassed, markCompleted, storageReady, storageError } = useLessonProgress();
 
   useEffect(() => {
-    if (lesson) recordOpened(lesson.slug);
-  }, [lesson, recordOpened]);
+    if (lesson && storageReady) recordOpened(lesson.slug);
+  }, [lesson, recordOpened, storageReady]);
 
   if (!lesson) {
     return (
@@ -152,8 +152,8 @@ export default function LessonDetailScreen() {
               <Pressable
                 key={option}
                 accessibilityRole="button"
-                accessibilityState={{ selected: chosen, disabled: selectedAnswer !== null }}
-                disabled={selectedAnswer !== null}
+                accessibilityState={{ selected: chosen, disabled: selectedAnswer !== null || !storageReady }}
+                disabled={selectedAnswer !== null || !storageReady}
                 onPress={() => chooseAnswer(index)}
                 style={({ pressed }) => [
                   styles.option,
