@@ -1915,8 +1915,15 @@ function getPythonNextIndent(value,cursor){
     const opener=state.stack[state.stack.length-1];
     const openerLineStart=value.lastIndexOf("\n",opener.index-1)+1;
     const openerColumn=opener.index-openerLineStart;
-    const afterOpener=value.slice(opener.index+1,cursor).split("\n")[0];
-    return openerColumn+(afterOpener.trim()?afterOpener.length-afterOpener.trimStart().length+1:4);
+    const afterOpener=value.slice(opener.index+1,cursor);
+    const firstArgument=afterOpener.match(/\n[ \t]*(\S)/);
+    if(firstArgument){
+      const lineBreak=afterOpener.lastIndexOf("\n",afterOpener.indexOf(firstArgument[0]));
+      const argumentPrefix=afterOpener.slice(lineBreak+1).match(/^[ \t]*/)[0];
+      return argumentPrefix.length;
+    }
+    const firstLine=afterOpener.split("\n")[0];
+    return openerColumn+(firstLine.trim()?firstLine.length-firstLine.trimStart().length+1:4);
   }
 
   let baseIndent=leading;
