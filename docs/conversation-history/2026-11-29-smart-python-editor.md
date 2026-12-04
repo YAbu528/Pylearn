@@ -491,3 +491,43 @@ The assistant can verify the CSS/HTML deployment source, but cannot confirm actu
 ## User communication preference
 
 Avoid using the specific emotional-label word the user explicitly asked not to hear. Keep replies concise, concrete, and action-oriented. Do not offer generic sympathy or repeatedly explain feelings. Focus on source inspection, changes, deployment and accurate test status.
+
+
+---
+
+# 2026-12-04 — User requests general Python indentation, not if/else-only
+
+## User message
+
+> Okay, I think that thing changed. It's fixed now, but the indentation build features is not complete yet. Like, there's a lot more indentations needed than that. I don't want the playground code editor just to recognize if-else statements. I want it to really be able to indent Python codes.
+
+## Source inspection
+
+Reopened script.js from feature branch ux/smart-python-indentation-20261129. The previous implementation was a small regular expression that recognized a limited set of block-header keywords and used only the immediately preceding line to determine Enter indentation. It did not understand bracket continuations, lexical context, strings/comments, or general compound statements. The user is asking for broader Python editor behavior, not another isolated if/else patch.
+
+## Implemented expansion
+
+Replaced the simplistic helper with a lightweight lexical scanner and context-aware indentation calculation:
+- scanner ignores string and comment contents while tracking brackets and triple-quoted strings;
+- recognizes compound statement headers: def, class, if, elif, else, for, while, try, except, finally, with, async def/for/with, match and case;
+- dedents clause lines elif/else/except/finally and supports a basic repeated-case alignment heuristic;
+- continuation indentation for open (), [] and {} expressions, aligning under the first argument where possible;
+- avoids changing indentation while inside triple-quoted strings;
+- Enter now computes the next indentation from the syntax context rather than only looking for if/else;
+- existing Tab/Shift+Tab selection indentation, Android beforeinput handling, line numbering and Python runner are retained;
+- paste formatter uses the expanded header and clause recognition while leaving already-indented pasted snippets unchanged.
+
+## Exact commits
+
+- Scanner and helper replacement: 2041f8da3101ed044c98262fd250e36cb03711b7; blob c457a6e147c19b3eb75f9483e485da75ded59a02.
+- Regex/string escaping correction: 840c86ba7cbd3452a916c521f554c2c50701cfc9; blob 7841aa4ec9574291b1f5734bbbba8caf636ae81d.
+- Context-aware Enter handler: f73af14f9cc0f625018a50077f04d341ec3add63; blob 12247de3307dd202d9e5a51e0e35ab8fc7119a26.
+- Escaped backslash scanner correction: 84a7e6ac504fea2ede6705337ddf2b6145cd7afa; blob 81d5d31765142941d05a3932657f49e3f591b1cd.
+- HTML asset cache-bust to smart-editor-20261204-1: c3d83ed85e913d8c9504ab70aeb1c2bb90400bed; blob 4d9480b10109e49c8b9e06c27e50b41cf87fea93.
+- Weakness document append: bb777b87b59565963b653914c346a99dfb056c4d; blob 9294852663f5305c40c69677318166af2d830d46.
+
+## Honest test status
+
+The code has been changed, but this expanded engine has not yet been validated against a broad suite or the actual Samsung keyboard. Do not say it is finished. It is a lightweight heuristic engine, not a complete CPython parser or IDE formatter. Potential edge cases include deeply nested match/case, explicit backslash continuations, semicolon suites, multiline f-strings and complex paste indentation. Need inspect current source carefully for syntax validity, run JavaScript syntax checking and fixture tests for each syntax family, check Vercel deployment READY, and fetch the deployed JS to verify cache-busted source before sharing a preview.
+
+No production merge. The user has not approved it.
