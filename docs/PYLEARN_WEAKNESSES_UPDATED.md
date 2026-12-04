@@ -3111,3 +3111,32 @@ Use only the latest READY deployment after commit fd718d completes:
 5. Confirm lesson loading, Starter, Clear, and output panel still work.
 
 Do not merge to production. User has not approved a merge. Do not ask them to repeat broad test suites; first request only the smallest focused checks needed to establish whether these two specific fixes now work.
+
+
+### Expanded Python smart-indentation engine — 2026-12-04
+
+The user clarified that the playground should indent Python generally, not only recognize if/else. The previous helper was a short keyword regex and could not handle broader Python syntax or multiline expressions. This is a substantial feature request; do not describe the editor as a full Python formatter or claim complete Python grammar support.
+
+Implemented on feature branch ux/smart-python-indentation-20261129:
+- Added a lightweight Python-aware lexical scanner that ignores colons and comment markers inside quoted strings and tracks open brackets while respecting escaped characters and triple-quoted strings.
+- Expanded compound-suite header recognition to def, class, if, elif, else, for, while, try, except, finally, with, async def/for/with, match, and case.
+- Added clause alignment/outdent behavior for elif, else, except, finally, and repeated case clauses.
+- Added continuation indentation for open parentheses, square brackets, and braces; aligns continuation lines under the first argument when present, otherwise uses a four-space continuation.
+- Keeps indentation unchanged while the cursor is inside a triple-quoted string.
+- Reworked Enter to calculate indentation from the current lexical context rather than only checking whether the immediately previous line begins with if/else.
+- Existing Tab / Shift+Tab selection indentation and Android beforeinput Enter path remain.
+- Pasted unindented multi-line code is handled with the expanded suite headers and clause keywords; already-indented pasted code is preserved.
+
+Commits:
+- Initial lexical and syntax helper rewrite: 2041f8da3101ed044c98262fd250e36cb03711b7 (blob c457a6e147c19b3eb75f9483e485da75ded59a02)
+- Corrected regex/string escaping: 840c86ba7cbd3452a916c521f554c2c50701cfc9 (blob 7841aa4ec9574291b1f5734bbbba8caf636ae81d)
+- Enter handler uses context-based indentation: f73af14f9cc0f625018a50077f04d341ec3add63 (blob 12247de3307dd202d9e5a51e0e35ab8fc7119a26)
+- Corrected escaped-backslash handling in lexical scanner: 84a7e6ac504fea2ede6705337ddf2b6145cd7afa (blob 81d5d31765142941d05a3932657f49e3f591b1cd)
+- HTML cache key refresh: c3d83ed85e913d8c9504ab70aeb1c2bb90400bed (blob 4d9480b10109e49c8b9e06c27e50b41cf87fea93)
+
+Important verification caveat:
+- The current indentation engine is a purpose-built lightweight lexical/heuristic editor helper, not CPython's parser or a complete formatter. It does not guarantee correct formatting for every legal Python construct, especially complex nested match/case clauses, semicolon suites, explicit line continuations, multiline f-strings, or ambiguous pasted code.
+- No live Samsung keyboard test or actual Python execution test has yet been performed for this expanded engine.
+- Before sharing a preview, check Vercel deployment READY, fetch the deployed HTML/JS, and inspect the exact served script.
+- The user expects real broad support; do not pretend a few if/else examples prove completion. Test at least functions/classes, loops, try/except/finally, with, match/case, async suites, multiline bracket continuations, comments/strings, blank-line dedent, paste, and Android virtual keyboard.
+- Do not merge to production; user has not approved it.
