@@ -1964,14 +1964,7 @@ function formatPastedPython(source){
         }
       }
     }
-    if(/^return\b/.test(code)){
-      const fn=[...suites].reverse().find(x=>x.kind==="function");
-      if(fn) return fn.indent+4;
-    }
-    if(/^(break|continue)\b/.test(code)){
-      const loop=[...suites].reverse().find(x=>x.kind==="loop");
-      if(loop) return loop.indent+4;
-    }
+    // Keep control-flow statements inside the innermost active suite.
     return suites.length?suites[suites.length-1].indent+4:0;
   };
   const headerKind=code=>{
