@@ -1958,8 +1958,8 @@ function formatPastedPython(source){
     if(clause){
       for(let i=suites.length-1;i>=0;i--){
         if(suites[i].kind===clause){
-          const target=suites[i].indent;
-          suites.length=i;
+          const target=clause==="match"?suites[i].indent+4:suites[i].indent;
+          suites.length=clause==="match"?i+1:i;
           return target;
         }
       }
