@@ -18,3 +18,13 @@ This branch stores durable ChatGPT handover notes for the PyLearn project. It is
 
 - Handover file commit: `380ac275997a921fb592e10422c2e1bc3cbc4d0f`
 - Handover file blob: `5a9ad6a91a5e48d946e6129c9d54610debf5efb9`
+
+## Latest update — 2026-12-04
+
+The smart Python editor record now includes the GitHub-branch-backed preview URL, preview wrapper commit/blob, TinyFish browser inspection run and its limitations, current feature-branch code SHAs, and the user's clarified external-memory expectations.
+
+- Detailed record: [2026-11-29 — Smart Python editor](./2026-11-29-smart-python-editor.md)
+- Latest detailed-record commit: 9b8d369872e57d1f5d7c994e004a75e322bc4cf6
+- Latest detailed-record blob: e63d660c013c09ab64a49c0928555cd6b3b43089
+
+The history file is append-only in practice: preserve failed attempts and chronological detail. Do not replace this with a short summary.
