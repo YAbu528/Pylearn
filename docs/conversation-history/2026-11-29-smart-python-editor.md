@@ -1008,3 +1008,144 @@ These tests are source/helper checks only. They do not prove actual clipboard pa
 ## User's continuity requirement — repeat for next session
 
 The user expects the next chat to know exactly what was being done, what was changed, what failed, what was tested, and what remains. Read this complete handover and the README before continuing. Preserve chronology and mistakes. Do not ask the user to repeat this context. Do not present a short summary as a replacement for this detailed external-memory record.
+
+
+---
+
+# 2026-12-11 — Actual paste-event and editor-key acceptance tests
+
+## User request carried forward
+
+The user asked to resume the existing smart Python editor work from this exact handover. Continue on the existing feature branch and keep this detailed external-memory document current. Do not ask the user to repeat project history. Preserve the chronology, including failed attempts and limitations.
+
+## Branch/source confirmation
+
+- Repository: `YAbu528/Pylearn`
+- Feature branch: `ux/smart-python-indentation-20261129`
+- Latest feature source file fetched directly from that branch: `script.js`
+- Current `script.js` blob: `b4f68974ca4915702b512f0c12fee5122126e6de`
+- This matches the most recent recorded formatter correction commit `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`.
+- The GitHub-hosted feature preview remains:
+  https://htmlpreview.github.io/?https://raw.githubusercontent.com/YAbu528/Pylearn/ux/smart-python-indentation-20261129/preview/index.html
+- No feature source change was made during this continuation.
+- No merge, production deployment, account creation, sign-in, or user-data mutation occurred.
+
+## Browser session and initial false start
+
+A Firecrawl browser session opened the GitHub-hosted preview. The page showed the feature-branch banner and loaded the PyLearn application. The sign-in panel continued to show its known isolated-preview error, but the playground itself was available.
+
+An initial browser attempt set the textarea's `value` directly instead of exercising the paste event. The code then ran without formatting and produced a Python `IndentationError` at the unindented `if name:` line. This was not a valid paste-handler test: setting a textarea's value programmatically bypasses the registered `paste` event listener. Preserve this as a failed test approach, not as proof that the paste formatter itself failed.
+
+The browser also showed the Python engine initially downloading. A later controlled wait allowed the runtime to become ready.
+
+## Successful real paste-listener test
+
+The test was repeated by dispatching a bubbling, cancelable `ClipboardEvent("paste")` on the actual `#editor` textarea, with a `DataTransfer` containing this flat multi-line text:
+
+```python
+def greet(name):
+if name:
+return 'Hello ' + name
+else:
+return 'Unknown'
+print(greet('PyLearn'))
+```
+
+The registered paste listener handled the event:
+- `defaultPrevented`: `true`
+- Exact editor value after paste:
+```python
+def greet(name):
+    if name:
+        return 'Hello ' + name
+    else:
+        return 'Unknown'
+print(greet('PyLearn'))
+```
+
+The browser then clicked the actual Run Python button after the Python runtime became ready.
+
+<badge>PASS — browser runtime</badge>
+
+- Python status: `● Python ready`
+- Exact output: `Hello PyLearn`
+- The editor retained the expected formatted code.
+- This verifies the paste event handler and Python execution in the isolated browser preview for this exact sample. It does not prove every paste shape or physical Android clipboard behavior.
+
+Firecrawl browser session:
+- scrape ID: `01a26335-9b3c-76eb-9ccb-0afd41502cc6`
+- conversation ID: `d8c9b2c0-c727-88a9-96f9-d22f2dc3d4c8`
+- read-only live view:
+  https://hangar.firecrawl.dev/live#br_7593da97296c4559ab4060e29016d5ef.g_49bea1ec7b144b9b9fb44af997c3f997.-jo8rLPfyFkV_90Pq00UyZ8KzxhxOba_XyDfbj_CJVk
+
+## Actual browser keyboard-handler checks
+
+The current editor's registered keydown handler was exercised in the preview by dispatching bubbling keyboard events against the real `#editor` textarea. All four exact checks passed:
+
+1. **Enter after nested `else:`**
+   - Before: `def f():\n    if ok:\n        run()\n        else:`
+   - After Enter:
+     ```python
+     def f():
+         if ok:
+             run()
+         else:
+             
+     ```
+   - The `else` line dedented to the matching `if` level, and the new body line received eight spaces.
+
+2. **Bracket continuation**
+   - Before: `items = [\n    1,`
+   - After Enter: `items = [\n    1,\n    `
+   - The continuation line retained four spaces.
+
+3. **Shift+Tab**
+   - Before: `if x:\n    print(x)` with the second line selected.
+   - After Shift+Tab: `if x:\nprint(x)`
+   - The selected line lost one four-space indentation unit.
+
+4. **Backspace**
+   - Before: `if x:\n    ` with the cursor after the four spaces.
+   - After Backspace: `if x:\n`
+   - The indentation-aware deletion removed the indentation unit.
+
+These are real browser DOM event-handler checks in the isolated preview. They are not physical Samsung Galaxy A15 keyboard tests.
+
+## Additional helper-level regression investigation
+
+The latest `formatPastedPython` function was extracted from the fetched source and executed in Node against six fixtures:
+
+- Nested `try/except/finally`: passed.
+- Multiple `match/case` clauses: passed.
+- Triple-quoted string inside a function: passed.
+- Ordinary string containing colon and hash characters: passed.
+- Consecutive body lines after a flat `for` header: passed.
+- A deliberately ambiguous flat example containing nested `if`, `continue`, `break`, and `return`: did not match the test's guessed expected indentation.
+
+The last case is important but must be interpreted accurately. When all original leading whitespace is stripped from a pasted snippet, a sequence such as `continue`, `break`, or `return` does not uniquely reveal whether the author intended to stay inside a nested conditional or dedent out of it. The current formatter is heuristic and cannot reliably reconstruct every lost suite boundary. Do not add a speculative special case just to make one guessed expected string pass; doing so can silently change Python control flow. Prefer preserving already-indented snippets and clearly distinguish reconstructable flat examples from ambiguous ones.
+
+The previously recorded five fixtures for nested function-call paste, nested loops, try clauses, match/case, and preservation of already-indented text remain as previously documented. No new source change was made based on the ambiguous fixture.
+
+## Current verified status
+
+- Feature branch source remains at `script.js` blob `b4f68974ca4915702b512f0c12fee5122126e6de`.
+- Flat paste of the recorded `greet` function: passed in the actual browser paste listener.
+- Python runtime output for that pasted sample: passed; exact output `Hello PyLearn`.
+- Enter after nested `else:`: passed in browser event-handler check.
+- Bracket continuation: passed in browser event-handler check.
+- Shift+Tab: passed in browser event-handler check.
+- Backspace indentation deletion: passed in browser event-handler check.
+- Additional source-level fixtures: five passed; one ambiguous flattened-control-flow fixture intentionally remains unresolved.
+- Physical Samsung Galaxy A15 keyboard/clipboard behavior: not tested.
+- Long-code mobile scroll interaction: not retested in this continuation.
+- No production merge or deployment.
+
+## Next actions
+
+1. Continue on `ux/smart-python-indentation-20261129`; do not create a replacement branch.
+2. Add more well-defined fixtures for nested `if` / `for` / `while`, nested functions, async headers, `with`, `try`, `match/case`, comments, strings, triple-quoted strings, and multiline bracket expressions.
+3. For paste tests, use an actual clipboard/paste event path; setting `textarea.value` alone bypasses the paste listener and is not a valid paste test.
+4. Do not promise perfect indentation recovery from fully flat snippets where original suite boundaries are ambiguous. Preserve already-indented code.
+5. Test the Android touch-scroll behavior again if the browser environment permits; physical-device verification remains distinct.
+6. Continue updating this same detailed record and then update `docs/conversation-history/README.md` with the latest commit/blob IDs.
+7. Do not merge to `main` or deploy production unless the user explicitly approves.
