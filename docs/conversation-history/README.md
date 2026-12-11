@@ -28,3 +28,14 @@ The smart Python editor record now includes the GitHub-branch-backed preview URL
 - Latest detailed-record blob: e63d660c013c09ab64a49c0928555cd6b3b43089
 
 The history file is append-only in practice: preserve failed attempts and chronological detail. Do not replace this with a short summary.
+
+
+## Latest update — 2026-12-11
+
+Appended the full continuation record to the existing smart Python editor handover. It records the user's strict external-memory instruction, the failed source-replacement attempt, the successful nested-control-flow correction, exact feature-branch commit/blob identifiers, five passing helper fixtures, the Firecrawl browser observations, the still-failing/unverified `else` dedent behavior, and the tests that could not be completed.
+
+- Detailed record: [2026-11-29 — Smart Python editor](./2026-11-29-smart-python-editor.md)
+- Latest detailed-record commit: `306e18a4d304eed07950caba62134c12c1e3af03`
+- Latest detailed-record blob: `c41bcff95a1870602b17286d49bb0de8ef886387`
+
+Continue appending to this same detailed record and update this index after each substantial continuation. Preserve failures and distinguish helper-level tests from live browser, runtime, and physical-device verification.
