@@ -1265,3 +1265,18 @@ The deployment's unique Vercel URL returned the Vercel Protected Deployment logi
 - No rollback or extra production changes were made.
 - Next: verify the public production page's actual JavaScript/CSS assets and test the editor on `https://pylearn-eight-roan.vercel.app`, including runtime, automatic indentation and mobile behavior. The user may need to refresh/clear browser cache if an older asset remains.
 - If any bug appears, fix on a fresh feature branch from current `main`, not on the already merged feature branch.
+
+
+## Production verification follow-up — 2026-12-11
+
+After merge, Firecrawl browser interaction successfully loaded the existing public production domain `https://pylearn-eight-roan.vercel.app` (HTTP 200). It confirmed:
+- `#editor` exists and is visible.
+- `#run` exists and is the actual Run Python button.
+- The loaded app script is `https://pylearn-eight-roan.vercel.app/script.js?v=smart-editor-20261204-2`.
+- The production JavaScript contains the merged smart editor handlers: Enter, Tab / Shift+Tab, Backspace, Home, Android beforeinput newline fallback, and paste formatting.
+- Test interaction: focus editor, set a disposable snippet, dispatch Enter after `def greet(name):`; resulting editor content became `def greet(name):\n    ` (four spaces correctly inserted).
+- Clicked the actual Run button and Python executed successfully; output: `Hello Production`.
+- No authentication, account creation, or saved learning data was changed.
+- Browser test scrape ID: `01a26357-0dda-73ef-aaa4-f738e00736c8`.
+
+This verifies the public production app and runtime for a desktop/browser interaction. It does not replace physical Samsung Galaxy A15 testing of the Android keyboard, clipboard paste, and scrolling.
