@@ -102,3 +102,8 @@ The user reported that the HTMLPreview wrapper failed with a TypeError / failed-
 ## 2026-12-11 — Smart Python editor merged after user approval
 
 User explicitly approved merge. GitHub PR #49 (`ux/smart-python-indentation-20261129` → `main`) was squash-merged successfully. Merge commit and verified `main` HEAD: `0fab5c43a6d4d92235855639530ad28eb38942c0`. PR URL: https://github.com/YAbu528/Pylearn/pull/49. Vercel created a READY production deployment for that exact commit (`dpl_HF8grANg5Y6nYHoZ6hWsTCLFBSmg`). Its unique deployment URL is Vercel-protected to unauthenticated inspection; existing public domain `https://pylearn-eight-roan.vercel.app` returns HTTP 200 with PyLearn/editor markup. Full public editor runtime verification remains next. Detailed handover updated at commit `8396c7c994e0306502786310ea9d3f54f9bb0bb6`, blob `32e076a51a3062097da1157aa220143015cbee52`. Keep future bug fixes on a new branch from current `main`.
+
+
+### Production editor verification completed (2026-12-11)
+
+The public PyLearn production domain `https://pylearn-eight-roan.vercel.app` was independently opened and interacted with after merge. The production page had the editor and Run button, its deployed script contained the smart editor keyboard/paste handlers, Enter after a function header inserted four spaces, and the actual Run button executed Python successfully with output `Hello Production`. Physical Galaxy A15 keyboard/clipboard/scrolling verification remains device-dependent. Detailed record latest commit: `c74c041f4bbfeb51f7f940919f353df4d32b3528`, blob `b1dcda05adb2e070c172117a2e70072557d61be1`.
