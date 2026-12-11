@@ -1149,3 +1149,18 @@ The previously recorded five fixtures for nested function-call paste, nested loo
 5. Test the Android touch-scroll behavior again if the browser environment permits; physical-device verification remains distinct.
 6. Continue updating this same detailed record and then update `docs/conversation-history/README.md` with the latest commit/blob IDs.
 7. Do not merge to `main` or deploy production unless the user explicitly approves.
+
+
+## Further helper regression fixtures — 2026-12-11
+
+After the browser acceptance checks, five additional exact formatter fixtures were run against the current feature-branch source. All five passed:
+
+1. `async def` containing `async with` and an awaited call.
+2. Nested `while` → `for` → `if` body indentation.
+3. Function with `if` / `elif` / `else` and return statements.
+4. Comments containing colons and hash characters; comments did not create false block headers.
+5. Already-indented nested Python code remained unchanged.
+
+These are helper-level fixture results, not new browser or physical-device tests. No source file changed. The feature branch script blob remains `b4f68974ca4915702b512f0c12fee5122126e6de`.
+
+The total current fixture picture is therefore: these five new cases passed; the earlier try/except/finally, match/case, triple-quoted-string, ordinary-string, and loop-body fixtures passed; the one flattened nested-control-flow fixture remains ambiguous and was not "fixed" with an unsafe guess.
