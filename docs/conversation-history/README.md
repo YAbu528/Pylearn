@@ -75,3 +75,14 @@ The detailed handover now records a successful actual paste-event test in the Gi
 - No feature source change, merge, or production deployment was made.
 
 Continue appending to the detailed record. Physical Samsung A15 testing and more syntax-family regression coverage remain outstanding.
+
+
+## Additional update — 2026-12-11 (expanded formatter fixture coverage)
+
+Appended five further passing source-level fixtures: async def/async with, nested while/for/if, if/elif/else returns, comment handling, and preservation of already-indented code. No application source changed.
+
+- Detailed record latest commit: `4c50d8387924fb6d5611a5b6e3680f2620db5806`
+- Detailed record latest blob: `025de8371618d417e5e7a373a6d34cec14e791a3`
+- Feature branch script blob remains: `b4f68974ca4915702b512f0c12fee5122126e6de`
+
+Continue from the detailed record's next actions. Physical Android verification and broader syntax coverage remain open.
