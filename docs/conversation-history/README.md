@@ -39,3 +39,15 @@ Appended the full continuation record to the existing smart Python editor handov
 - Latest detailed-record blob: `c41bcff95a1870602b17286d49bb0de8ef886387`
 
 Continue appending to this same detailed record and update this index after each substantial continuation. Preserve failures and distinguish helper-level tests from live browser, runtime, and physical-device verification.
+
+
+## Additional update — 2026-12-11
+
+The detailed handover now also records the Enter-after-clause double-dedent bug, its fix, four passing mocked-editor tests, JavaScript syntax validation, and a fresh browser test confirming the nested `else` indentation now corrects on Enter. The attempted Python execution check timed out and remains unverified.
+
+- Detailed record latest commit: `eea774ae70a96696762d79fcf80fb055f726335b`
+- Detailed record latest blob: `b0cd111a111e78e6e8b412b9b344536f8d99df15`
+- Feature branch fix commit: `3f9f5d51b15475a160bf919e8244d0c4de058017`
+- Feature branch script blob: `a1c55aa4cb1680836a1336a64dff0bf86e4d5576`
+
+Keep the detailed record chronological and append-only; do not collapse the test limitations into a claim that the editor is complete.
