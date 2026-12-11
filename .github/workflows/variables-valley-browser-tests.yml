@@ -1,0 +1,38 @@
+name: Variables Valley browser tests
+
+on:
+  push:
+    branches:
+      - feature/ai-world-variables-valley-20261211
+    paths:
+      - "world/variables-valley/**"
+      - ".github/workflows/variables-valley-browser-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: node --test world/variables-valley/tests/variables-valley.spec.mjs
+      - name: Upload mobile screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: variables-valley-browser-test-evidence
+          path: test-results/
+          if-no-files-found: ignore
