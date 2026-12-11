@@ -762,3 +762,117 @@ This is a strict project requirement:
 9. If Firecrawl session continuation is unavailable, start a fresh browser session at the same GitHub-hosted preview URL. Do not claim a test passed if the tool could not execute it.
 10. Record all new work, errors, test results, source commit/blob SHAs, preview URL, and remaining gaps in this same memory document and update README.
 11. Keep all app edits on `ux/smart-python-indentation-20261129`. Never merge to `main` or modify production without explicit user approval.
+
+
+---
+
+# 2026-12-11 — Clause Enter dedent fix and fresh live-browser regression test
+
+## Further source investigation
+
+After the previous entry was saved, the assistant inspected the current implementations of:
+- `pythonClauseDedent`
+- `getPythonNextIndent`
+- `formatPastedPython`
+- `insertPythonEditorNewline`
+
+The exact bug was found in the Enter path. When Enter was pressed after an over-indented clause such as `else:`, `insertPythonEditorNewline` first removed four spaces from the clause line. It then called `getPythonNextIndent`, which independently applied the same clause dedent a second time. This double-deduction caused the body line after `else:` to be one indentation level too shallow. The prior live test had shown the clause remained at the wrong level until Enter; it had not verified the following body line.
+
+## Fix committed on the feature branch
+
+Changed `getPythonNextIndent(value,cursor)` to accept an optional third argument, `clauseAlreadyDedented=false`. When the Enter handler has already removed the clause's extra indentation, it now calls the helper with `dedent>0`, preventing a second dedent.
+
+- File: `script.js`
+- Commit: `3f9f5d51b15475a160bf919e8244d0c4de058017`
+- Blob: `a1c55aa4cb1680836a1336a64dff0bf86e4d5576`
+- Message: `Avoid double-dedenting Python clause lines on Enter`
+- Branch: `ux/smart-python-indentation-20261129`
+
+No other project branch was changed. No merge or production deployment occurred.
+
+## Local helper tests after the fix
+
+Executed the actual extracted helper functions from the updated `script.js`, with a lightweight textarea mock that implements `setRangeText` and cursor positions. All four exact Enter-path fixtures passed:
+
+1. Nested `else` inside a function:
+   ```python
+   def f():
+       if x:
+           print(x)
+       else:
+           ```
+2. Nested `elif` inside a function — expected clause and following body alignment passed.
+3. Nested `except` inside a function — expected clause and following body alignment passed.
+4. Correctly aligned `case` after `match` — body line receives the next four-space level.
+
+The full `script.js` also passed JavaScript syntax validation using `new Function(scriptText)`.
+
+These are source/helper tests, not proof of all Python syntax or all browser/device behavior.
+
+## Fresh live browser test on the GitHub preview
+
+Opened a new Firecrawl browser session at:
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/YAbu528/Pylearn/ux/smart-python-indentation-20261129/preview/index.html
+
+Session:
+- scrape ID: `01a26328-1a9f-731a-8fe6-930a6654ec7a`
+- conversation ID: `bf87cbdd-a0b2-89d6-817f-b3d9019d3301`
+- live view:
+  https://hangar.firecrawl.dev/live#br_f4fcb9b4e18441fa8c496b845e1ab206.g_47c7d976680a4347a91f4b541b308757.AXgWL3L9HOIO0QnZ3-ElPanss2Ukkf1g6OP_jBPzSLI
+
+Confirmed the preview loaded and exposed the Python code editor and `▶ Run Python` button. The browser typed the nested sequence line-by-line and captured the exact editor values after each Enter. The final editor value was:
+
+```python
+def greet(name):
+    if name:
+        print(name)
+    else:
+        
+```
+
+The sequence showed:
+- Enter after `def greet(name):` created four spaces.
+- Enter after `if name:` created eight spaces.
+- Enter after `print(name)` initially left the cursor at eight spaces.
+- Typing `else:` at that cursor left the clause temporarily at eight spaces.
+- Pressing Enter after `else:` corrected the clause to four spaces and created the following body line at eight spaces.
+
+This is the exact live-browser behavior that the new correction was intended to fix. It passed in the browser preview. The browser test did not use a physical Samsung keyboard.
+
+## Python execution test — incomplete due timeout
+
+The editor was then filled with:
+
+```python
+def greet(name):
+    if name:
+        return 'Hello ' + name
+    else:
+        return 'Unknown'
+
+print(greet('PyLearn'))
+```
+
+The browser showed the complete code in the editor and the Run Python button. A follow-up request to click Run Python and capture the output timed out before returning a result. It is unknown whether the click executed. Do not claim Python runtime execution passed. The expected output, if the runtime executes successfully, is `Hello PyLearn`.
+
+## Remaining tests and current status
+
+- Clause dedent after Enter: passed in helper tests and fresh browser interaction.
+- Basic nested Enter after `def` and `if`: passed in browser interaction.
+- Full JavaScript syntax: passed.
+- Paste event formatting in live browser: not tested in this latest run.
+- Actual Python runtime output: not confirmed; browser call timed out.
+- Shift+Tab and Backspace: not tested in this latest run.
+- Bracket continuation, comments/strings edge cases: not newly retested.
+- Mobile scrolling and physical Samsung A15 keyboard: not tested on a physical device.
+- No production deployment, merge, or `main` changes.
+
+## Next session instructions
+
+1. Continue on `ux/smart-python-indentation-20261129` from commit `3f9f5d51b15475a160bf919e8244d0c4de058017`.
+2. Use the same GitHub-hosted preview URL; do not use Vercel as the browser-testing target.
+3. First retry the short Python execution check and capture exact output; do not repeat the full page crawl unnecessarily.
+4. Then test real multiline paste via the editor's paste event and inspect exact resulting text.
+5. Test Shift+Tab and Backspace, then bracket continuation and string/comment cases.
+6. Record exact results and every failure in this same handover and update README.
+7. No merge to `main` without explicit user approval.
