@@ -633,3 +633,132 @@ User expects more than a summary: retain chronological user messages verbatim wh
 - Continue deterministic local tests or another free browser-testing route if available.
 - Continue toward reliable Python indentation; do not describe lightweight heuristics as complete CPython parser support.
 - No production merge/deploy without explicit approval.
+
+
+---
+
+# 2026-12-11 — Continuation, formatter corrections, live browser retest, and handover requirement
+
+## User's instruction at the start of this continuation
+
+The user said: **“Ok go”** in response to the previous handover, authorizing continuation of the outstanding fixes and tests on the existing feature branch.
+
+## Work resumed and source state checked
+
+- Repository: `YAbu528/Pylearn`
+- Feature branch: `ux/smart-python-indentation-20261129`
+- GitHub-hosted preview:
+  https://htmlpreview.github.io/?https://raw.githubusercontent.com/YAbu528/Pylearn/ux/smart-python-indentation-20261129/preview/index.html
+- Conversation-memory branch: `memory/conversation-history-2026-11-29`
+- This is a continuation of the same smart Python editor task; do not create a replacement branch or restart the implementation.
+
+The latest `script.js` was fetched from the feature branch before editing. The assistant first attempted a string-based replacement of the special-case `return` / `break` / `continue` indentation logic, but the expected source text did not match. That attempt made no repository change. The assistant then located the actual source range by its function markers and removed the special-case logic. This was a correction to the editing approach; the first failed replacement must remain recorded as a failed attempt, not described as a code fix.
+
+## Code correction committed
+
+The special casing that moved `return`, `break`, and `continue` to the function or loop suite level was removed. Those statements now use the innermost active suite indentation, which is necessary when they occur inside nested `if`, `for`, or other compound blocks.
+
+- File: `script.js`
+- Commit: `7a5c7107eba81fcbcdfd64033d837af17f65b47e`
+- Blob: `c4c3aabac1e56526bae2e42efd8177414c580f57`
+- Commit message: `Keep pasted return and loop control inside nested suites`
+- Feature branch only. No merge to `main`; no production deployment was performed.
+
+An additional triple-quoted-string matcher replacement was considered in the same editing attempt but was not applied; do not claim that triple-quoted string parsing was fixed by this commit.
+
+## Source-level regression tests after commit 7a5c710
+
+The helper functions were extracted from the latest `script.js` and executed in Node.js using the actual current helper source. Five exact fixture comparisons passed:
+
+1. Nested function / for / if / return:
+   ```python
+   def process():
+   for item in items:
+   if item:
+   return item
+   ```
+   Expected and actual indentation:
+   ```python
+   def process():
+       for item in items:
+           if item:
+               return item
+   ```
+
+2. `if/else` flat paste — passed.
+3. Multiple `match/case` clauses — passed.
+4. `try/except` — passed.
+5. Nested loop with `break` — passed.
+
+These are helper-level JavaScript fixture tests. They are not evidence of actual editor keyboard behavior, Python runtime execution, Android device behavior, or full Python parser correctness.
+
+## Firecrawl browser interaction — actual preview reopened
+
+A Firecrawl interactive browser session was run against the GitHub-hosted preview. It successfully loaded the PyLearn page and exposed the actual editor controls:
+
+- Heading: “Run Python in your browser”
+- Textbox: “Python code editor”
+- Button: “▶ Run Python”
+- Starter, Clear, Load lesson and output controls were also present.
+- The editor initially showed the starter code:
+  ```python
+  name = "Python"
+  print(f"Hello, {name}!")
+  print("2 + 3 =", 2 + 3)
+  ```
+
+Browser session identifiers returned:
+- scrape/session ID: `01a2411e-45f8-7656-8311-5fe60f25d3ea`
+- conversation ID: `bf87cbdd-a0b2-89d6-817f-b3d9019d3301`
+- live view URL:
+  https://hangar.firecrawl.dev/live#br_c7a00ab2cb3542fe982309407434bd7d.g_49a7f558abba4f96a55c00e886dc1741.1vGkxMBkiLhCIpQ0jW9_-qLXDzFbO5dQ8ers1Cv3zds
+
+### Actual keyboard interaction finding
+
+The browser test typed:
+- `def greet(name):`, pressed Enter — editor showed a new line with four spaces.
+- `if name:`, pressed Enter — editor showed a nested line with eight spaces.
+- `print(name)`, pressed Enter — editor showed another line at eight spaces.
+
+This confirms the visible browser session's Enter behavior for the basic nested function/if case, but not Android physical-keyboard behavior.
+
+The test then typed `else:` while the cursor was still on the eight-space line. The visible editor trace showed `else:` still at eight spaces. The test did not successfully complete a controlled Enter-after-clause assertion, and did not prove that the expected dedent works. Record this as a failure/remaining issue: the clause line was not automatically dedented merely by typing the word and colon; the editor's intended dedent timing on Enter remains to be tested and corrected if necessary.
+
+The browser output also showed a later sequence where the colon was removed during an attempted follow-up interaction. Do not treat that sequence as a valid acceptance test.
+
+The interaction run ended with the editor restored to starter code, but it did not produce a verified Python execution result. The follow-up attempt to paste the full nested sample and run a function could not be completed because the Code Mode continuation/session was no longer available. Therefore:
+- No actual Python output from the browser is confirmed.
+- No paste-format result from the live editor is confirmed.
+- No Run Python execution success is confirmed.
+- Shift+Tab and Backspace were not conclusively tested.
+- Mobile viewport loading was observed, but no physical Samsung A15 test was performed.
+- No browser console/page error report was established.
+
+## User's latest explicit handover instruction
+
+The user then said:
+
+> Okay. One thing you should do is what I need you to do strictly is save everything that we talked about in this conversation on the document we recovered it from. First, when we started this conversation, I told you recover or continue this conversation from some document on GitHub, right? Save everything we have been talking about and everything you did wrong, right? Like everything in that document. So the next new chat can continue too. So continue with the fixes too, with the fixes. I just want to tell you this stuff.
+
+This is a strict project requirement:
+- Save this continuation in this same detailed handover file, not a new unrelated file.
+- Preserve the user's request, assistant actions, failed attempts, mistakes, corrections, test evidence, and limitations.
+- Continue appending to this file in chronological order; do not replace the earlier history with a short summary.
+- Update the README index after the detailed record.
+- Continue implementing and testing the feature in the same feature branch after preserving the handover.
+- The next ChatGPT session must be able to resume without asking the user to repeat the project history.
+- The archive must be honest: preserve everything available in this conversation and relevant tool results, but do not claim to reproduce unavailable hidden reasoning or a verbatim transcript of messages not accessible to this session.
+
+## Exact next actions for the next session
+
+1. Read this entire handover and the README before editing.
+2. Fetch latest `script.js` from `ux/smart-python-indentation-20261129`; confirm the current head includes commit `7a5c7107eba81fcbcdfd64033d837af17f65b47e`.
+3. Inspect `pythonClauseDedent`, `getPythonNextIndent`, `formatPastedPython`, and `insertPythonEditorNewline` together. Do not assume typing `else:` should instantly dedent; verify the editor's intended behavior when Enter is pressed after the clause line. The next line should be indented one level less than the clause line.
+4. Reproduce and fix any actual clause dedent bug without breaking nested suites, `match/case`, `try/except/finally`, bracket continuation, comments, or strings.
+5. Expand helper-level fixtures, including nested `return` inside multiple blocks, nested `break` / `continue`, multiple `case` clauses, and mixed clause structures.
+6. Re-run the GitHub-hosted preview browser session. Capture the exact resulting editor value after each keyboard action; do not infer success from a tool's generic “Done” message.
+7. Verify Python execution by running a short function call and capturing the exact output. Verify multiline paste through the real paste event, not merely by calling the formatter function.
+8. Test Shift+Tab, Backspace, bracket continuation, and mobile page/editor scrolling if browser interaction permits. Keep source-level tests distinct from live browser and physical-device tests.
+9. If Firecrawl session continuation is unavailable, start a fresh browser session at the same GitHub-hosted preview URL. Do not claim a test passed if the tool could not execute it.
+10. Record all new work, errors, test results, source commit/blob SHAs, preview URL, and remaining gaps in this same memory document and update README.
+11. Keep all app edits on `ux/smart-python-indentation-20261129`. Never merge to `main` or modify production without explicit user approval.
