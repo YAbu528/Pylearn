@@ -1903,7 +1903,7 @@ function pythonClauseDedent(line,indent){
   return 0;
 }
 
-function getPythonNextIndent(value,cursor){
+function getPythonNextIndent(value,cursor,clauseAlreadyDedented=false){
   const lineStart=value.lastIndexOf("\n",cursor-1)+1;
   const before=value.slice(lineStart,cursor);
   const leading=(before.match(/^ */)||[""])[0].length;
@@ -1927,7 +1927,7 @@ function getPythonNextIndent(value,cursor){
   }
 
   let baseIndent=leading;
-  const dedent=pythonClauseDedent(current,baseIndent);
+  const dedent=clauseAlreadyDedented?0:pythonClauseDedent(current,baseIndent);
   baseIndent=Math.max(0,baseIndent-dedent);
   if(!current) return Math.max(0,baseIndent-4);
   return baseIndent+(isPythonBlockHeader(current)?4:0);
@@ -2027,7 +2027,7 @@ function insertPythonEditorNewline(editor){
   }
 
   value=editor.value;
-  const nextIndent=getPythonNextIndent(value,start);
+  const nextIndent=getPythonNextIndent(value,start,dedent>0);
   editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
   updateEditorLineNumbers();
 }
