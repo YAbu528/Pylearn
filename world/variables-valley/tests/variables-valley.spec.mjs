@@ -37,7 +37,7 @@ async function answerText(page, value) {
   await page.locator("#submitButton").click();
 }
 
-test("all three quests unlock in order and the Sentinel resumes through its three stages", async () => {
+test("quests unlock in order; the six Sentinel tasks progress and resume correctly", async () => {
   const { context, page } = await openPage();
   try {
     assert.match(await page.locator("#regionProgress").innerText(), /0 \/ 4/);
@@ -57,16 +57,38 @@ test("all three quests unlock in order and the Sentinel resumes through its thre
     await page.locator('#questList [data-start-quest="types"]').click();
     await answerChoice(page, 1);
     await answerChoice(page, 2);
-    await answerText(page, "True");
+    await page.locator("#taskAnswer").fill("true");
+    await page.locator("#submitButton").click();
+    assert.match(await page.locator("#taskFeedback").innerText(), /Not quite/);
+    await page.locator("#taskAnswer").fill("True");
+    await page.locator("#submitButton").click();
+    assert.match(await page.locator("#taskFeedback").innerText(), /Correct!/);
+    await page.locator("#submitButton").click();
     assert.equal(await page.locator("#bossButton").isEnabled(), true);
 
     await page.locator("#bossButton").click();
-    assert.match(await page.locator("#taskTitle").innerText(), /Bind the Name/);
+    assert.match(await page.locator("#taskEyebrow").innerText(), /STAGE 1/);
+    assert.match(await page.locator("#taskTitle").innerText(), /Choose the assignment/);
     await answerChoice(page, 1);
-    assert.match(await page.locator("#taskTitle").innerText(), /Trace the Current/);
-    await answerChoice(page, 0);
-    assert.match(await page.locator("#taskTitle").innerText(), /Restore the Value Core/);
+    assert.match(await page.locator("#taskTitle").innerText(), /Set the starting value/);
+    await answerText(page, "9");
+    assert.match(await page.locator("#taskEyebrow").innerText(), /STAGE 2/);
+    assert.match(await page.locator("#taskTitle").innerText(), /Predict the final value/);
+
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#taskBackdrop").isHidden(), true);
+    await page.locator("#bossButton").click();
+    assert.match(await page.locator("#taskEyebrow").innerText(), /STAGE 2/);
+    assert.match(await page.locator("#taskTitle").innerText(), /Predict the final value/);
+
+    await answerText(page, "9");
+    assert.match(await page.locator("#taskTitle").innerText(), /Choose the operator/);
+    await answerChoice(page, 2);
+    assert.match(await page.locator("#taskEyebrow").innerText(), /STAGE 3/);
+    assert.match(await page.locator("#taskTitle").innerText(), /Classify the values/);
     await answerChoice(page, 1);
+    assert.match(await page.locator("#taskTitle").innerText(), /Restore the label/);
+    await answerText(page, '"Core"');
 
     assert.equal(await page.locator("#taskBackdrop").isHidden(), true);
     assert.match(await page.locator("#bossButton").innerText(), /Guardian overcome/);
