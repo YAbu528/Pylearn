@@ -1222,3 +1222,46 @@ Browser test session:
 ## Current handoff instruction
 
 The user must now test the corrected Vercel share preview. Do not merge the feature branch or deploy production until the user explicitly approves after testing. Ask them to report any remaining issues; keep the work on `ux/smart-python-indentation-20261129`.
+
+
+---
+
+# 2026-12-11 — User approved and PR #49 was merged
+
+## Explicit approval
+
+The user explicitly said: "I approve merge it." This authorized merging the feature branch after preview testing.
+
+## Merge details
+
+- Repository: `YAbu528/Pylearn`
+- Pull request: #49 — Add smart Python indentation to the playground
+- PR URL: https://github.com/YAbu528/Pylearn/pull/49
+- Source branch: `ux/smart-python-indentation-20261129`
+- Target branch: `main`
+- PR head SHA: `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`
+- Merge method: squash
+- Merge commit / resulting main HEAD: `0fab5c43a6d4d92235855639530ad28eb38942c0`
+- GitHub confirmed: `merged: true`; PR closed; merged at `2026-12-11T04:22:05Z`.
+- Main branch was independently fetched after merge and its HEAD matched `0fab5c43a6d4d92235855639530ad28eb38942c0`.
+- Compare before merge: feature branch was 36 commits ahead, 0 behind main; five changed files: `docs/PYLEARN_WEAKNESSES_UPDATED.md`, `index.html`, `preview/index.html`, `script.js`, `style.css`.
+- PR's Vercel check run completed successfully ("No unresolved feedback").
+
+## Production deployment status
+
+Vercel automatically produced a production deployment for the merge commit:
+- Deployment ID: `dpl_HF8grANg5Y6nYHoZ6hWsTCLFBSmg`
+- Deployment URL: `https://pylearn-i9a4giswz-yabu528s-projects.vercel.app`
+- Branch: `main`
+- Commit: `0fab5c43a6d4d92235855639530ad28eb38942c0`
+- State: `READY`
+- Created/ready around `2026-12-11T04:22:07Z`.
+
+The deployment's unique Vercel URL returned the Vercel Protected Deployment login page to an unauthenticated Firecrawl request, so that hostname could not be independently browser-verified without Vercel access. The existing public PyLearn domain `https://pylearn-eight-roan.vercel.app` returned HTTP 200 and the PyLearn page HTML, including the editor markup. Do not claim a full public production interaction test yet; the Vercel deployment card confirms the build is READY. A follow-up may verify the live editor on the public domain and confirm the deployed script asset contains the merged editor code.
+
+## Current state and next steps
+
+- Feature is merged to `main`; do not describe it as preview-only anymore.
+- No rollback or extra production changes were made.
+- Next: verify the public production page's actual JavaScript/CSS assets and test the editor on `https://pylearn-eight-roan.vercel.app`, including runtime, automatic indentation and mobile behavior. The user may need to refresh/clear browser cache if an older asset remains.
+- If any bug appears, fix on a fresh feature branch from current `main`, not on the already merged feature branch.
