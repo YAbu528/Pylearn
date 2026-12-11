@@ -1164,3 +1164,61 @@ After the browser acceptance checks, five additional exact formatter fixtures we
 These are helper-level fixture results, not new browser or physical-device tests. No source file changed. The feature branch script blob remains `b4f68974ca4915702b512f0c12fee5122126e6de`.
 
 The total current fixture picture is therefore: these five new cases passed; the earlier try/except/finally, match/case, triple-quoted-string, ordinary-string, and loop-body fixtures passed; the one flattened nested-control-flow fixture remains ambiguous and was not "fixed" with an unsafe guess.
+
+
+---
+
+# 2026-12-11 — Replaced broken HTML preview with a protected Vercel share preview
+
+## User report
+
+The previously supplied HTMLPreview link failed with a TypeError / failed-to-fetch message. The user asked for a correct working preview and must be allowed to test before any merge.
+
+## Diagnosis
+
+- The old URL used the third-party HTMLPreview wrapper around `preview/index.html`.
+- The HTMLPreview copy displayed a false sign-in-service loading error in the rendered page, so it was not suitable as the user-facing test link.
+- The feature branch already had a READY Vercel Preview deployment. Its commit is the current feature branch head recorded in this project history:
+  - Commit: `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`
+  - Branch: `ux/smart-python-indentation-20261129`
+  - Deployment: `dpl_JAr5uzE73eCEtAK7pFYzTYvtJdju`
+  - Vercel deployment URL: `https://pylearn-git-ux-smart-python-indentatio-612968-yabu528s-projects.vercel.app`
+  - Deployment state: `READY`
+- The deployment was protected by Vercel Authentication. Unauthenticated browser access redirected to the Vercel login page. Deployment Protection was not disabled.
+
+## Correct shareable preview
+
+Created/reused a Vercel temporary share URL for the exact feature-branch deployment:
+
+`https://pylearn-git-ux-smart-python-indentatio-612968-yabu528s-projects.vercel.app/?_vercel_share=GPLmzwEGLvy8O5zVp3Tzj1uEjKbofntF`
+
+- Share link expiry: 12 December 2026, 03:02:18 UTC (23-hour share link).
+- The link is for testing only; it does not deploy to production or change the production alias.
+- Vercel's share link allows the user to open the protected preview without being asked to log in to Vercel.
+
+## Independent verification of the corrected preview
+
+Firecrawl loaded the share URL and confirmed:
+- HTTP response: 200.
+- Correct PyLearn title and app content rendered.
+- The Python editor textarea `#editor` and Run button `#run` were present.
+- Initial app did not show the prior HTMLPreview false sign-in service error.
+- Python runtime became ready.
+- Test code:
+  ```python
+  def greet(name):
+      if name:
+          return 'Hello ' + name
+      return 'Unknown'
+  print(greet('Preview'))
+  ```
+- Exact execution output: `Hello Preview`.
+- Runtime status: `● Python ready`.
+
+Browser test session:
+- scrape ID: `01a26344-a21d-71f9-842b-32b4858bab34`
+- No account creation, sign-in, or saved user data changes were made.
+
+## Current handoff instruction
+
+The user must now test the corrected Vercel share preview. Do not merge the feature branch or deploy production until the user explicitly approves after testing. Ask them to report any remaining issues; keep the work on `ux/smart-python-indentation-20261129`.
