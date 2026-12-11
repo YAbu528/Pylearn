@@ -141,6 +141,7 @@ function openTask(kind,id){
 function currentTask(){if(active.kind==="quest")return questById(active.id).tasks[taskIndex];return bossStages[taskIndex];}
 function renderTask(){
  const task=currentTask();
+ $("submitButton").onclick=submitAnswer;
  $("taskEyebrow").textContent=active.kind==="boss"?"THE UNBOUND SENTINEL · STAGE "+(taskIndex+1):"STORY QUEST · "+questById(active.id).npc.toUpperCase();
  $("taskTitle").textContent=task.title;
  $("taskPrompt").textContent=task.prompt;
@@ -191,7 +192,6 @@ function advanceTask(){
  }
 }
 function closeTask(){$("taskBackdrop").hidden=true;active=null;selected=null;passed=false;$("submitButton").onclick=submitAnswer;}
-$("submitButton").addEventListener("click",submitAnswer);
 $("closeTask").addEventListener("click",closeTask);
 $("taskBackdrop").addEventListener("click",e=>{if(e.target===$("taskBackdrop"))closeTask();});
 $("hintButton").addEventListener("click",()=>{$("hintLine").textContent="Pip's hint: "+currentTask().hint;});
