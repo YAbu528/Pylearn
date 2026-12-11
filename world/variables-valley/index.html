@@ -128,8 +128,14 @@ function render(){
   btn.classList.toggle("locked",!unlocked);btn.classList.toggle("done",done);btn.classList.toggle("active",unlocked&&!done);
   btn.disabled=!unlocked;btn.setAttribute("aria-label",questById(id).place+(done?", restored":unlocked?", available":", locked"));
  });
- const boss=$("bossButton");boss.disabled=!allQuestsDone()&&bossStage===0;
+ const boss=$("bossButton");boss.disabled=!allQuestsDone()||bossStage===3;
  boss.textContent=bossStage===3?"Guardian overcome ✓":allQuestsDone()?"Enter the Value Engine →":"Complete the three quests first";
+ const bossLandmark=document.querySelector("[data-boss]");
+ bossLandmark.disabled=!allQuestsDone()||bossStage===3;
+ bossLandmark.classList.toggle("locked",!allQuestsDone()&&bossStage<3);
+ bossLandmark.classList.toggle("active",allQuestsDone()&&bossStage<3);
+ bossLandmark.classList.toggle("done",bossStage===3);
+ bossLandmark.setAttribute("aria-label","Value Engine"+(bossStage===3?", restored":allQuestsDone()?", available":", locked"));
  $("regionProgress").textContent=(completed.size+ (bossStage===3?1:0))+" / 4 landmarks restored";
  $("pipLine").textContent=bossStage===3?"We did it! The Value Engine is shining again. What a clever team.":allQuestsDone()?"All three routes are restored. The Sentinel is waiting at the Value Engine!":completed.size===0?"Welcome to Variables Valley! Let's find out what each name is holding. I'll help if you get stuck.":"Nice work! Each restored place reveals a new part of Python. Ready for the next discovery?";
 }
@@ -196,6 +202,8 @@ $("closeTask").addEventListener("click",closeTask);
 $("taskBackdrop").addEventListener("click",e=>{if(e.target===$("taskBackdrop"))closeTask();});
 $("hintButton").addEventListener("click",()=>{$("hintLine").textContent="Pip's hint: "+currentTask().hint;});
 $("bossButton").addEventListener("click",()=>{if(allQuestsDone()&&bossStage<3)openTask("boss","sentinel");});
+document.querySelector("[data-boss]").addEventListener("click",()=>{if(allQuestsDone()&&bossStage<3)openTask("boss","sentinel");});
+document.querySelector("[data-talk=arrival]").addEventListener("click",()=>showDialogue("Pip","This is Arrival Meadow. Every journey starts with one small discovery. Let's help Mira at Name-tag Crossing first."));
 $("resetDemo").addEventListener("click",()=>{completed=new Set();bossStage=0;closeTask();render();showDialogue("Pip","Fresh adventure! The valley is ready when you are.");});
 document.querySelectorAll("[data-start-quest]").forEach(btn=>btn.addEventListener("click",()=>openTask("quest",btn.dataset.startQuest)));
 $("questList").addEventListener("click",e=>{const btn=e.target.closest("[data-start-quest]");if(btn&&!btn.disabled)openTask("quest",btn.dataset.startQuest);});
