@@ -876,3 +876,135 @@ The browser showed the complete code in the editor and the Run Python button. A 
 5. Test Shift+Tab and Backspace, then bracket continuation and string/comment cases.
 6. Record exact results and every failure in this same handover and update README.
 7. No merge to `main` without explicit user approval.
+
+
+---
+
+# 2026-12-11 — Flat-paste function-call bug found and corrected
+
+## User instruction at the start of this continuation
+
+The user asked to continue the existing smart Python indentation work and keep updating the same recovered GitHub handover document. The next ChatGPT session must be able to resume with the actual current task, decisions, actions, failures, test results, and next steps, without requiring the user to repeat the history. This is a strict instruction. The same detailed record and its README index must be maintained; do not create a replacement summary or a new unrelated file.
+
+## Recovered state and files
+
+Repository: `YAbu528/Pylearn`
+
+Application feature branch: `ux/smart-python-indentation-20261129`
+
+Conversation-history branch: `memory/conversation-history-2026-11-29`
+
+Files read before continuing:
+- `script.js` from the feature branch.
+- `docs/conversation-history/2026-11-29-smart-python-editor.md` from the memory branch.
+- `docs/conversation-history/README.md` from the memory branch.
+
+At the beginning of this continuation, the feature-branch `script.js` blob was `a1c55aa4cb1680836a1336a64dff0bf86e4d5576`, matching the prior recorded fix commit `3f9f5d51b15475a160bf919e8244d0c4de058017`.
+
+The GitHub-hosted preview remains:
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/YAbu528/Pylearn/ux/smart-python-indentation-20261129/preview/index.html
+
+## Browser attempt and limitation
+
+A Firecrawl live-browser session was started at the GitHub-hosted preview. It loaded the page and showed the actual Python editor, Run Python button, and related controls. The tool's page snapshot showed the test function snippet in the editor and the output panel text “Downloading the Python engine…”.
+
+The initial browser interaction did not provide a reliable exact character-for-character editor value with indentation preserved in its output. A follow-up request to perform a real clipboard paste, wait for the Python engine, run the code, and capture exact output timed out before returning. The tool reported that it was unknown whether that follow-up action had run. Therefore:
+- Do not claim the real paste event passed in this browser run.
+- Do not claim Python runtime output was produced.
+- Do not claim the engine download completed.
+- No physical Samsung A15 test was performed.
+
+The Firecrawl conversation ID used was `bf87cbdd-a0b2-89d6-817f-b3d9019d3301`; the newly opened browser scrape ID was `01a2632d-7c4e-718c-9597-24ed97b6c761`. The returned live view URL was:
+https://hangar.firecrawl.dev/live#br_dcd3e7ea2cc94ceca32b5c57f601a6b5.g_e8ba983e35fa4d3f839d2ac8f416447c.I835jOlLq2JHvn0ok42mAeVg8ig_o-FNb6II9pWABMQ
+
+## New source-level regression investigation
+
+The latest `formatPastedPython` function was fetched directly from the feature branch and executed as JavaScript against exact fixtures. This revealed a reproducible formatter defect that had not been covered by the previous helper tests.
+
+Input pasted as flat lines:
+
+```python
+def greet(name):
+if name:
+return 'Hello ' + name
+else:
+return 'Unknown'
+print(greet('PyLearn'))
+```
+
+Expected indentation:
+
+```python
+def greet(name):
+    if name:
+        return 'Hello ' + name
+    else:
+        return 'Unknown'
+print(greet('PyLearn'))
+```
+
+Actual old formatter output incorrectly placed the final `print(greet('PyLearn'))` at eight spaces, inside the function's `else` body. This could prevent the example from printing anything when pasted and run, because the function is defined but never called at top level. This is a genuine source-level bug, not a browser guess.
+
+The investigation also confirmed an inherent limitation: when every pasted line has lost its original indentation, some Python suite boundaries are ambiguous. For example, after `if ready:`, a later `print('done')` could be inside or outside the `if`; without the original indentation or another explicit signal, a formatter cannot know the author's intent. Do not claim that all flat Python snippets can be reconstructed perfectly.
+
+## Formatter correction committed
+
+The formatter now includes a narrow heuristic for a common beginner pattern: when the previous meaningful code line is a `return` and the next flat line contains a function call, it closes the active function suite and places that call at the function definition's indentation. This addresses the exact `return ...` followed by `print(greet(...))` pattern above. It is deliberately a heuristic, not a complete Python parser.
+
+Changed file: `script.js`
+
+Feature branch commit:
+- Commit SHA: `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`
+- New blob SHA: `b4f68974ca4915702b512f0c12fee5122126e6de`
+- Commit message: `Fix flat-paste function call indentation`
+- Parent source blob: `a1c55aa4cb1680836a1336a64dff0bf86e4d5576`
+- Branch: `ux/smart-python-indentation-20261129`
+
+The full JavaScript file passed syntax validation using `new Function(scriptText)` without executing the page's application initialization. An initial validation attempt accidentally invoked the full application function and raised `ReferenceError: location is not defined` in the isolated test environment; that attempt made no repository change. The validation was then corrected to syntax-only construction and isolated helper execution.
+
+## Tests after the formatter correction
+
+All five exact formatter fixtures passed against the updated source:
+1. Function with nested if/else, return statements, then a top-level `print(greet('PyLearn'))` call — passed.
+2. Nested `for` loops — passed.
+3. `try/except/finally` — passed.
+4. Multiple `match/case` clauses — passed.
+5. Already-indented input remains unchanged — passed.
+
+Additional source-level editor helper checks:
+- Backspace on a line containing eight leading spaces removed one four-space indentation unit — passed. The mock editor changed from `if x:\n        ` to `if x:\n    `.
+- Shift+Tab on a two-line selected block removed four spaces from both lines — passed.
+- Bracket continuation helper after `items = [` returned a continuation indentation of 12 columns (the opener is at column 8, so continuation is one column after the opener plus the existing expression indentation according to the current helper's rule). This was only a helper-level check; no real browser key event was verified.
+- Full `script.js` syntax check — passed.
+
+These tests are source/helper checks only. They do not prove actual clipboard paste event behavior, actual browser key handling, successful Pyodide execution, or physical Android behavior.
+
+## Current status after this continuation
+
+- Nested Enter indentation after `def` / `if`: prior live-browser check passed.
+- Clause Enter dedent for nested `else`: prior live-browser check passed after commit `3f9f5d5`.
+- Flat-paste function-call boundary: new source-level correction committed; browser paste still unverified.
+- Nested loops / try clauses / match cases: formatter fixtures passed.
+- Shift+Tab and Backspace: helper-level checks passed, not live-browser checks.
+- Bracket continuation: helper returned an indentation value, not a real browser keyboard test.
+- Python runtime execution: still unconfirmed; latest attempt timed out while the engine showed “Downloading the Python engine…”.
+- Comments and ordinary/triple-quoted strings: no new comprehensive regression suite completed in this continuation.
+- Mobile scrolling and physical Samsung Galaxy A15 keyboard: not tested on a physical device.
+- No merge to `main`, no production deployment, and no production changes.
+
+## Exact next actions
+
+1. Fetch the newest `script.js` and confirm the feature branch includes commit `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`.
+2. Open the same GitHub-hosted preview URL, not Vercel.
+3. Perform an actual clipboard paste into the editor with the exact function snippet above; inspect and record the exact editor value including spaces.
+4. Wait for the Python engine to finish loading, click Run Python once, and capture the exact output. Expected output is `Hello PyLearn`, but this must not be reported as actual until seen.
+5. If browser interaction times out, record that exact limitation and do not claim success.
+6. Test live Shift+Tab and Backspace, then live bracket continuation.
+7. Add targeted fixtures for comments, ordinary strings, triple-quoted strings, nested returns, break/continue, and clauses.
+8. Revisit the formatter's ambiguity limitation. Do not expand heuristics without fixtures that show both intended suite continuation and intended dedent; preserve already-indented pasted code unchanged.
+9. Continue appending to this same file and update `README.md` after each substantial continuation.
+10. Keep application changes on `ux/smart-python-indentation-20261129`. Never merge to `main` or deploy production unless the user explicitly approves.
+
+## User's continuity requirement — repeat for next session
+
+The user expects the next chat to know exactly what was being done, what was changed, what failed, what was tested, and what remains. Read this complete handover and the README before continuing. Preserve chronology and mistakes. Do not ask the user to repeat this context. Do not present a short summary as a replacement for this detailed external-memory record.
