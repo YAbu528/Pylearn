@@ -63,3 +63,15 @@ The detailed handover now records a reproducible flat-paste bug where a function
 - Feature branch script blob: `b4f68974ca4915702b512f0c12fee5122126e6de`
 
 Continue from the exact next actions in the detailed record. The flat-paste heuristic is not a full parser, and Python runtime output is still unverified.
+
+
+## Additional update — 2026-12-11 (browser paste and editor key acceptance)
+
+The detailed handover now records a successful actual paste-event test in the GitHub-hosted preview, correct formatting of the nested `greet` function, successful Python runtime output (`Hello PyLearn`), and browser key-handler checks for Enter-after-`else`, bracket continuation, Shift+Tab, and Backspace. It also preserves the initial invalid direct-value test that bypassed the paste listener and an ambiguous flat-control-flow fixture that was not treated as a formatter defect.
+
+- Detailed record latest commit: `25df6d651c97a2017e4f8b5a2b38d0c4e781206f`
+- Detailed record latest blob: `4eb42bafe1fe93263e2d34387930a7b0410d86b0`
+- Feature branch remains at script blob: `b4f68974ca4915702b512f0c12fee5122126e6de`
+- No feature source change, merge, or production deployment was made.
+
+Continue appending to the detailed record. Physical Samsung A15 testing and more syntax-family regression coverage remain outstanding.
