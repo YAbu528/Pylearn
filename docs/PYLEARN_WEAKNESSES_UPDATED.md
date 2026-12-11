@@ -3000,3 +3000,143 @@ All three files were independently fetched from feature branch `feat/server-auth
 - Responsive behavior: compact two-column XP/progress arrangement on wider screens; intentional vertical stacking of XP then path progress on mobile; streak and badge achievements remain in one tidy supporting row.
 - Updated root index.html, style.css, and script.js on feature branch fix/hero-stats-20261118. Stylesheet cache version is learning-journey-20261118-2.
 - This supersedes the rejected four-card treatment. It is not merged to production. Next: inspect the updated Vercel Preview on Android and iterate based on the user's screenshot/feedback. Do not describe it as accepted or complete until the user verifies it.
+
+
+### Smart Python playground indentation UX (2026-11-29)
+- User approved a beginner-focused improvement to the existing root/home-page Python playground after identifying indentation as a major learning frustration.
+- Work is isolated on `ux/smart-python-indentation-20261129`; production `main` is unchanged.
+- Updated root `index.html` to place the existing editor textarea in an accessible editor surface with synchronized line-number gutter, a concise “4 spaces · Auto-indent on” indicator, and screen-reader keyboard guidance. Existing editor ID and run controls are preserved.
+- Updated root `script.js` with four-space automatic indentation after Python compound-statement headers (`if/elif/else`, loops, `try/except/finally`, `with`, `def`, `class`, `match/case`, and supported async headers); automatic outdent when pressing Enter after `else:`, `elif:`, `except:`, or `finally:`; Tab / Shift+Tab indentation for a line or selection; indentation-aware Backspace; smart Home; synchronized line numbers; and preserved Ctrl/Cmd+Enter execution.
+- Existing Pyodide worker, Python execution, program input, output, lesson loading, and clear controls were not intentionally changed. The line gutter is presentation-only; it does not alter submitted Python source.
+- Updated root `style.css` with a compact line-number gutter, subtle indentation guides, four-space tab sizing, and mobile layout adjustments. No editor library or additional runtime download was introduced.
+- Cache-busted the root stylesheet URL to `smart-indentation-20261129-1`.
+- Static validation completed: JavaScript parses successfully; source checks confirm line-number wiring, Enter indentation, block-header recognition, compound-keyword outdent, Tab/Shift+Tab, line-gutter styles, starter/clear/load line-number refresh, and stylesheet cache version.
+- Manual browser testing has not yet been completed. Required preview checks on the user's Samsung Galaxy A15: nested if/else and elif; nested for/while loops; functions and classes; try/except/finally; Tab and Shift+Tab on single and selected lines; Backspace/Home; long lines and scrolling; mobile Enter behavior; starter/load/clear; Ctrl/Cmd+Enter; Python output and Program Input. Confirm no horizontal page overflow, theme mismatch, or regression in the editor layout.
+- Do not merge until the preview is deployed, the user has tested it on the phone, and the user explicitly approves the merge.
+
+
+### Smart Python editor correction — 2026-11-29
+
+The first indentation implementation was reported as partially broken in mobile testing. The correction on branch `ux/smart-python-indentation-20261129` addresses the confirmed causes and adds the requested editor UX changes:
+
+- Nested block detection now trims leading indentation before checking Python block headers. This fixes the failure where an indented `if` inside a function did not trigger another indentation level.
+- Multi-line paste now formats wholly unindented Python snippets by inferring indentation from block headers and clause dedents. Already-indented pasted snippets are left unchanged.
+- The editor toolbar is simplified to a neutral “Python editor” label plus “Starter code” and “Clear”; instructional clutter is removed from the visible workspace.
+- The editor textarea now has explicit mobile touch scrolling, momentum scrolling, and bounded viewport sizing.
+
+**Still requires user verification on Android preview:** nested function/if/else and loop indentation, pasting unindented multi-line snippets, scrolling long code by touch, and checking that the editor remains comfortable at mobile width. No merge to production has been made.
+
+### Smart Python editor — corrective pass 2 (2026-11-29)
+
+User reported the prior preview appeared unchanged. Inspection identified a concrete deployment/cache issue: index.html still referenced the old script.js query version (gitlab-sign-in-20261117-1), so browsers could reuse cached pre-feature JavaScript even though the branch contained newer code. This pass changes both asset query versions so the browser must request the current editor assets.
+
+Changes on ux/smart-python-indentation-20261129:
+- Cache-busts both script.js and style.css with smart-editor-20261129-2.
+- Keeps nested block recognition based on trimmed Python source, so indented if/loop/function headers still trigger another four-space level.
+- Adds multi-line paste formatting for flat, unindented examples. It detects block headers and common function calls after their definitions; already-indented paste is preserved.
+- Reworks editor sizing so the textarea itself is the single scroll surface, with Android touch scrolling enabled and the gutter following its scroll position.
+- Removes the visible mode/status label, duplicate clear action, and extra tips panel. The toolbar is reduced to Starter and Clear; the footer retains Run and Load lesson.
+- No production merge.
+
+Verification performed: JavaScript syntax validation and code-level fixture checks are required before user retest. Android touch scrolling and actual Pyodide execution still require a real device/browser check.
+
+### Mobile editor visible-help regression — 2026-11-29
+
+The user's latest Samsung Galaxy A15 screenshot showed the full keyboard/accessibility instruction sentence rendered visibly underneath the code-writing area. This was the exact reason the preview looked unchanged and cluttered, despite the prior removal of the visible tips panel.
+
+Root cause confirmed by source inspection: the HTML wrapped the sentence in `<span id="editorHelp" class="sr-only">`, but the current stylesheet had no `.sr-only` rule at all. The class name alone does not visually hide an element. The browser therefore rendered the complete sentence as ordinary text. This was not a Pyodide failure or a cache issue; the screenshot showed the updated editor controls, but the accessibility-only text was accidentally visible.
+
+Correction committed on `ux/smart-python-indentation-20261129`:
+- Added the standard robust visually-hidden `.sr-only` CSS utility (1px clipped element, hidden visually, still exposed to assistive technologies).
+- Did not remove the HTML help text, because it is useful to screen-reader users.
+- Did not change editor behavior, Python execution, indentation logic, or the visible toolbar.
+- Production `main` remains untouched.
+
+Source commit: `aa781266195e7d95e479c95f5b7cc8b40fbb173b`
+Source blob (`style.css`): `3390f89472454b376f1dc392b9639ee3a4006837`
+
+Required verification on the actual Android preview: the instruction sentence must no longer appear between the code editor and Run buttons; the editor, Starter/Clear, Run Python, Load lesson, and output must remain visible and functional. The help sentence must remain available to screen readers. No real-device retest has yet been performed by the assistant.
+
+
+### Reopened Android editor failures — virtual keyboard indentation and scroll containment (2026-11-29)
+
+The user explicitly reported that the prior CSS-only fix did not address the main outstanding problems: the code-writing area did not scroll on their phone, and the indentation fixes still did not work in actual use. Do not treat the earlier JavaScript fixture tests as proof of working Android behavior.
+
+#### Confirmed source issue and correction: Android Enter input path
+The editor previously handled Enter only in a keydown listener. Android/Samsung virtual keyboards can deliver line breaks through the beforeinput event (insertLineBreak / insertParagraph) without a usable keydown Enter event. In that case the smart-indentation code is bypassed and the browser inserts a plain newline. This is a plausible platform-specific reason the desktop-style keydown tests passed while the user's phone did not.
+
+Correction in script.js:
+- Extracted newline insertion and indentation into insertPythonEditorNewline(editor).
+- Kept the physical keyboard keydown handler, now calling the shared function.
+- Added a beforeinput fallback for insertLineBreak and insertParagraph; it prevents the browser's plain newline and calls the same smart-indentation function.
+- Preserved Tab / Shift+Tab, Backspace, Ctrl/Command+Enter, paste formatting, line numbers and execution code.
+- Verified source contains the fallback in the deployed script.
+
+Relevant commits:
+- Initial Android virtual-keyboard handler: 0053e49077705c4ae7228b01ca1f5778c3d0570f (blob ca01ef8eb1e3948a01e14c294e6fd38a1ae7e3d7)
+- Corrected escaping in newline helper: 4554b1719d4172508279725d9ae987013a508ddd (blob 6bb6b2b4516febf9a529bdce54fdb1f1903fb2fc)
+
+#### Confirmed source issue and correction: mobile textarea scroll area
+Earlier CSS attempted height:100% on the textarea within a grid container but did not explicitly constrain the grid's row track. This can allow intrinsic sizing to interfere with a child scroll container. The latest CSS now explicitly sets:
+- grid-template-rows: minmax(0,1fr) on .editor-code-wrap;
+- the gutter and textarea into the same explicit grid row;
+- min-height:0, max-height:100%, overflow-y:auto, and -webkit-overflow-scrolling:touch on the textarea;
+- touch-action:pan-y and overscroll-behavior-y:contain;
+- the mobile height and grid dimensions in the small-screen media query.
+
+Commit: 7322014aaf32a7f85269857425920eab272c30d1
+CSS blob: 89a4a8d60463674882e61ce9c1c41767a50e79a6
+
+This is a structural CSS correction, but actual touch scrolling on the user's Samsung A15 remains unverified until the user tests it.
+
+#### Cache bust
+Changed both asset query versions in index.html from smart-editor-20261129-2 to smart-editor-20261129-3, ensuring the phone requests the latest JS and CSS instead of reusing an earlier cached response.
+Commit: fd718ddea7ea0b8a1bdc396bdd60adac76eec758
+HTML blob: 0967b45c2dc37a62e7df93eb8138ed8f6401bbf1
+
+#### Tests actually performed
+- A Node.js fixture test reproduced the current paste-formatting function and confirmed an unindented nested def / if / else / function-call snippet is formatted as expected.
+- A Node.js fixture test reproduced the shared newline insertion logic and confirmed sequential Enter after def inserts four spaces, then Enter after nested if inserts eight spaces.
+- Vercel preview deployment for CSS commit 7322014 reached READY (dpl_9EBsJHw73kPLCDizAFV5Ea8suXk2).
+- Vercel deployment for JS commit 4554b171 reached READY (dpl_G5cSL9uZ4HvBQd1wMiJPC4gwzFGS).
+- The latest HTML cache-bust commit fd718d was still BUILDING at the time of this note; check deployment state again before sharing its URL.
+- No actual Samsung A15 touch-scroll, virtual-keyboard, paste, or Pyodide run has yet been verified by the assistant. Do not claim those device tests passed.
+
+#### Current outstanding user acceptance tests
+Use only the latest READY deployment after commit fd718d completes:
+1. Enter a 30-line program in the editor, then swipe vertically inside the code-writing area. The textarea itself must scroll and the whole page must not be the only scrolling surface.
+2. On the Samsung keyboard, type def greet(name):, press Enter, type if name:, press Enter. The next line must be indented eight spaces. Type a body, then else:; it must align with if.
+3. Paste an unindented nested function example and verify it formats.
+4. Run the example and verify output.
+5. Confirm lesson loading, Starter, Clear, and output panel still work.
+
+Do not merge to production. User has not approved a merge. Do not ask them to repeat broad test suites; first request only the smallest focused checks needed to establish whether these two specific fixes now work.
+
+
+### Expanded Python smart-indentation engine — 2026-12-04
+
+The user clarified that the playground should indent Python generally, not only recognize if/else. The previous helper was a short keyword regex and could not handle broader Python syntax or multiline expressions. This is a substantial feature request; do not describe the editor as a full Python formatter or claim complete Python grammar support.
+
+Implemented on feature branch ux/smart-python-indentation-20261129:
+- Added a lightweight Python-aware lexical scanner that ignores colons and comment markers inside quoted strings and tracks open brackets while respecting escaped characters and triple-quoted strings.
+- Expanded compound-suite header recognition to def, class, if, elif, else, for, while, try, except, finally, with, async def/for/with, match, and case.
+- Added clause alignment/outdent behavior for elif, else, except, finally, and repeated case clauses.
+- Added continuation indentation for open parentheses, square brackets, and braces; aligns continuation lines under the first argument when present, otherwise uses a four-space continuation.
+- Keeps indentation unchanged while the cursor is inside a triple-quoted string.
+- Reworked Enter to calculate indentation from the current lexical context rather than only checking whether the immediately previous line begins with if/else.
+- Existing Tab / Shift+Tab selection indentation and Android beforeinput Enter path remain.
+- Pasted unindented multi-line code is handled with the expanded suite headers and clause keywords; already-indented pasted code is preserved.
+
+Commits:
+- Initial lexical and syntax helper rewrite: 2041f8da3101ed044c98262fd250e36cb03711b7 (blob c457a6e147c19b3eb75f9483e485da75ded59a02)
+- Corrected regex/string escaping: 840c86ba7cbd3452a916c521f554c2c50701cfc9 (blob 7841aa4ec9574291b1f5734bbbba8caf636ae81d)
+- Enter handler uses context-based indentation: f73af14f9cc0f625018a50077f04d341ec3add63 (blob 12247de3307dd202d9e5a51e0e35ab8fc7119a26)
+- Corrected escaped-backslash handling in lexical scanner: 84a7e6ac504fea2ede6705337ddf2b6145cd7afa (blob 81d5d31765142941d05a3932657f49e3f591b1cd)
+- HTML cache key refresh: c3d83ed85e913d8c9504ab70aeb1c2bb90400bed (blob 4d9480b10109e49c8b9e06c27e50b41cf87fea93)
+
+Important verification caveat:
+- The current indentation engine is a purpose-built lightweight lexical/heuristic editor helper, not CPython's parser or a complete formatter. It does not guarantee correct formatting for every legal Python construct, especially complex nested match/case clauses, semicolon suites, explicit line continuations, multiline f-strings, or ambiguous pasted code.
+- No live Samsung keyboard test or actual Python execution test has yet been performed for this expanded engine.
+- Before sharing a preview, check Vercel deployment READY, fetch the deployed HTML/JS, and inspect the exact served script.
+- The user expects real broad support; do not pretend a few if/else examples prove completion. Test at least functions/classes, loops, try/except/finally, with, match/case, async suites, multiline bracket continuations, comments/strings, blank-line dedent, paste, and Android virtual keyboard.
+- Do not merge to production; user has not approved it.

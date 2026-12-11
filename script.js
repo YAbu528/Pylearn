@@ -1799,9 +1799,272 @@ function nextLesson(){
   if(current<lessons.length-1){selectLesson(current+1);go("learn")}
 }
 
-function loadLesson(){ $("editor").value=lessons[current].code; go("playground"); toast("Example loaded into the playground."); }
-function starter(){ $("editor").value='name = "Python"\nprint(f"Hello, {name}!")\nprint("2 + 3 =", 2 + 3)' }
-function clearEditor(){ $("editor").value="" }
+function updateEditorLineNumbers(){
+  const editor=$("editor"), lines=$("editorLines"), gutter=$("editorGutter");
+  if(!editor || !lines || !gutter) return;
+  const count=editor.value.split("\n").length;
+  lines.textContent=Array.from({length:count},(_,index)=>index+1).join("\n");
+  gutter.scrollTop=editor.scrollTop;
+}
+
+function indentEditorSelection(outdent=false){
+  const editor=$("editor");
+  if(!editor) return;
+  const value=editor.value, start=editor.selectionStart, end=editor.selectionEnd;
+  const firstLineStart=value.lastIndexOf("\n",start-1)+1;
+  const lastNewline=value.indexOf("\n",end);
+  const lastLineEnd=lastNewline===-1?value.length:lastNewline;
+  if(start===end){
+    if(!outdent) editor.setRangeText("    ",start,end,"end");
+    else {
+      const before=value.slice(firstLineStart,start);
+      const match=before.match(/(?: {1,4}|\t)$/);
+      if(match) editor.setRangeText("",start-match[0].length,start,"end");
+    }
+    updateEditorLineNumbers();
+    return;
+  }
+  const rows=value.slice(firstLineStart,lastLineEnd).split("\n");
+  let firstDelta=0,totalDelta=0;
+  const changed=rows.map((row,index)=>{
+    if(!outdent){totalDelta+=4;if(index===0)firstDelta=4;return "    "+row;}
+    const match=row.match(/^(?: {1,4}|\t)/);
+    if(!match)return row;
+    totalDelta-=match[0].length;
+    if(index===0)firstDelta=-match[0].length;
+    return row.slice(match[0].length);
+  }).join("\n");
+  editor.setRangeText(changed,firstLineStart,lastLineEnd,"select");
+  editor.setSelectionRange(Math.max(firstLineStart,start+firstDelta),Math.max(firstLineStart,end+totalDelta));
+  updateEditorLineNumbers();
+}
+
+function pythonCodeOutsideStrings(line){
+  let code="", quote=null, triple=false, escaped=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i], next=line[i+1], third=line[i+2];
+    if(!quote && ch==="#") break;
+    if(!quote && (ch==="'" || ch==='"')){
+      if(next===ch && third===ch){quote=ch;triple=true;i+=2;continue;}
+      quote=ch;triple=false;continue;
+    }
+    if(quote){
+      if(escaped){escaped=false;continue;}
+      if(ch==="\\"){escaped=true;continue;}
+      if(triple && ch===quote && next===quote && third===quote){quote=null;triple=false;i+=2;continue;}
+      if(!triple && ch===quote){quote=null;continue;}
+      continue;
+    }
+    code+=ch;
+  }
+  return {code,openTriple:!!quote&&triple,quote};
+}
+
+function pythonLexicalState(text){
+  const stack=[];
+  let quote=null,triple=false,escaped=false,comment=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1],third=text[i+2];
+    if(comment){if(ch==="\n")comment=false;continue;}
+    if(!quote && ch==="#"){comment=true;continue;}
+    if(!quote && (ch==="'"||ch==='"')){
+      if(next===ch&&third===ch){quote=ch;triple=true;i+=2;continue;}
+      quote=ch;triple=false;continue;
+    }
+    if(quote){
+      if(escaped){escaped=false;continue;}
+      if(ch==="\\"){escaped=true;continue;}
+      if(triple&&ch===quote&&next===quote&&third===quote){quote=null;triple=false;i+=2;continue;}
+      if(!triple&&ch===quote){quote=null;continue;}
+      continue;
+    }
+    if(ch==="("||ch==="["||ch==="{")stack.push({ch,index:i});
+    else if(ch===")"||ch==="]"||ch==="}"){const expected={")":"(","]":"[","}":"{"}[ch];if(stack.length&&stack[stack.length-1].ch===expected)stack.pop();}
+  }
+  return {stack,insideTriple:!!quote&&triple};
+}
+
+function pythonHeaderKind(line){
+  const code=pythonCodeOutsideStrings(line).code.trim();
+  if(!code || !/:\s*$/.test(code)) return "";
+  const match=code.match(/^(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/);
+  return match?match[1]:"";
+}
+
+function isPythonBlockHeader(line){
+  return !!pythonHeaderKind(line);
+}
+
+function pythonClauseDedent(line,indent){
+  const code=pythonCodeOutsideStrings(line).code.trim();
+  if(indent<4) return 0;
+  if(/^(elif|else|except|finally)\b/.test(code)) return 4;
+  if(/^case\b/.test(code) && indent>=8) return 4;
+  return 0;
+}
+
+function getPythonNextIndent(value,cursor,clauseAlreadyDedented=false){
+  const lineStart=value.lastIndexOf("\n",cursor-1)+1;
+  const before=value.slice(lineStart,cursor);
+  const leading=(before.match(/^ */)||[""])[0].length;
+  const current=before.trim();
+  const state=pythonLexicalState(value.slice(0,cursor));
+  if(state.insideTriple) return leading;
+
+  if(state.stack.length){
+    const opener=state.stack[state.stack.length-1];
+    const openerLineStart=value.lastIndexOf("\n",opener.index-1)+1;
+    const openerColumn=opener.index-openerLineStart;
+    const afterOpener=value.slice(opener.index+1,cursor);
+    const firstArgument=afterOpener.match(/\n[ \t]*(\S)/);
+    if(firstArgument){
+      const lineBreak=afterOpener.lastIndexOf("\n",afterOpener.indexOf(firstArgument[0]));
+      const argumentPrefix=afterOpener.slice(lineBreak+1).match(/^[ \t]*/)[0];
+      return argumentPrefix.length;
+    }
+    const firstLine=afterOpener.split("\n")[0];
+    return openerColumn+(firstLine.trim()?firstLine.length-firstLine.trimStart().length+1:4);
+  }
+
+  let baseIndent=leading;
+  const dedent=clauseAlreadyDedented?0:pythonClauseDedent(current,baseIndent);
+  baseIndent=Math.max(0,baseIndent-dedent);
+  if(!current) return Math.max(0,baseIndent-4);
+  return baseIndent+(isPythonBlockHeader(current)?4:0);
+}
+
+function formatPastedPython(source){
+  const normalized=source.replace(/\r\n?/g,"\n");
+  const rows=normalized.split("\n");
+  const nonblank=rows.filter(row=>row.trim());
+  if(nonblank.length<2 || nonblank.some(row=>/^\s+/.test(row))) return source;
+  const formatted=[],suites=[];
+  let tripleQuote=null,previousCode="";
+  const clauseKind=code=>{
+    if(/^(elif|else)\b/.test(code)) return "conditional";
+    if(/^except\b/.test(code)||/^finally\b/.test(code)) return "try";
+    if(/^case\b/.test(code)) return "match";
+    return "";
+  };
+  const desiredIndent=code=>{
+    // A flat paste loses Python's meaningful indentation. A return followed
+    // by a call to the just-finished function is treated as the suite boundary.
+    if(/^return\b/.test(previousCode)){
+      const functionIndex=suites.findIndex(suite=>suite.kind==="function");
+      if(functionIndex>=0 && /\b(?:print\s*\()?\w+\s*\(/.test(code)){
+        const target=suites[functionIndex].indent;
+        suites.length=functionIndex;
+        return target;
+      }
+    }
+    const clause=clauseKind(code);
+    if(clause){
+      for(let i=suites.length-1;i>=0;i--){
+        if(suites[i].kind===clause){
+          const target=clause==="match"?suites[i].indent+4:suites[i].indent;
+          suites.length=clause==="match"?i+1:i;
+          return target;
+        }
+      }
+    }
+    return suites.length?suites[suites.length-1].indent+4:0;
+  };
+  const headerKind=code=>{
+    const kind=pythonHeaderKind(code);
+    if(!kind) return "";
+    if(kind==="def"||kind==="async def") return "function";
+    if(kind==="for"||kind==="async for"||kind==="while") return "loop";
+    if(kind==="if"||kind==="elif"||kind==="else") return "conditional";
+    if(kind==="try"||kind==="except"||kind==="finally") return "try";
+    if(kind==="match") return "match";
+    if(kind==="case") return "case";
+    return "suite";
+  };
+  for(const raw of rows){
+    if(!raw.trim()){formatted.push("");continue;}
+    const code=pythonCodeOutsideStrings(raw).code.trim();
+    if(tripleQuote){
+      formatted.push("    ".repeat(suites.length?suites[suites.length-1].indent/4+1:0)+raw.trim());
+      if(raw.includes(tripleQuote.repeat(3))) tripleQuote=null;
+      previousCode=code;
+      continue;
+    }
+    const indent=desiredIndent(code);
+    formatted.push(" ".repeat(indent)+raw.trim());
+    const quoteMatch=raw.match(/(?:^|[^\\])("""|''')/);
+    if(quoteMatch && !raw.includes(quoteMatch[1]+quoteMatch[1][0])){
+      tripleQuote=quoteMatch[1][0];previousCode=code;continue;
+    }
+    const kind=headerKind(code);
+    if(kind){
+      if(kind==="case") while(suites.length&&suites[suites.length-1].kind==="case") suites.pop();
+      suites.push({kind,indent});
+    }
+    previousCode=code;
+  }
+  return formatted.join("\n");
+}
+
+function insertPythonEditorNewline(editor){
+  if(!editor || editor.readOnly || editor.disabled) return;
+  let value=editor.value;
+  let start=editor.selectionStart, end=editor.selectionEnd;
+  const lineStart=value.lastIndexOf("\n",start-1)+1;
+  const before=value.slice(lineStart,start);
+  const indent=(before.match(/^ */)||[""])[0].length;
+  const dedent=pythonClauseDedent(before,indent);
+
+  if(start===end && dedent>0){
+    editor.setRangeText("",lineStart,lineStart+dedent,"start");
+    start-=dedent;
+    end=start;
+  }
+
+  value=editor.value;
+  const nextIndent=getPythonNextIndent(value,start,dedent>0);
+  editor.setRangeText("\n"+" ".repeat(nextIndent),start,end,"end");
+  updateEditorLineNumbers();
+}
+
+function handlePythonEditorKeydown(event){
+  const editor=event.currentTarget;
+  if(event.key==="Tab"){
+    event.preventDefault();
+    indentEditorSelection(event.shiftKey);
+    return;
+  }
+  if(event.key==="Enter" && !event.isComposing){
+    event.preventDefault();
+    insertPythonEditorNewline(editor);
+    return;
+  }
+  if(event.key==="Backspace" && editor.selectionStart===editor.selectionEnd){
+    const start=editor.selectionStart;
+    const lineStart=editor.value.lastIndexOf("\n",start-1)+1;
+    const before=editor.value.slice(lineStart,start);
+    if(before.length>0 && /^ +$/.test(before)){
+      event.preventDefault();
+      const remove=before.length%4 || Math.min(4,before.length);
+      editor.setRangeText("",start-remove,start,"end");
+      updateEditorLineNumbers();
+      return;
+    }
+  }
+  if(event.key==="Home" && !event.shiftKey){
+    const start=editor.selectionStart;
+    const lineStart=editor.value.lastIndexOf("\n",start-1)+1;
+    const line=editor.value.slice(lineStart);
+    const firstContent=line.search(/\S/);
+    if(firstContent>=0){
+      const target=lineStart+(start===lineStart+firstContent?0:firstContent);
+      if(target!==start){event.preventDefault();editor.setSelectionRange(target,target);}
+    }
+  }
+}
+
+function loadLesson(){ $("editor").value=lessons[current].code; updateEditorLineNumbers(); go("playground"); toast("Example loaded into the playground."); }
+function starter(){ $("editor").value='name = "Python"\nprint(f"Hello, {name}!")\nprint("2 + 3 =", 2 + 3)'; updateEditorLineNumbers(); }
+function clearEditor(){ $("editor").value=""; updateEditorLineNumbers(); }
 function clearOutput(){ $("output").textContent="" }
 
 async function runPython(){
@@ -1987,7 +2250,37 @@ document.addEventListener("keydown",event=>{
     if(commands[key]){event.preventDefault();formatLessonNote(commands[key])}
   }
 });
-$("editor").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runPython()}});
+const pythonEditor=$("editor");
+if(pythonEditor){
+  pythonEditor.addEventListener("keydown",event=>{
+    if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){
+      event.preventDefault();
+      runPython();
+      return;
+    }
+    handlePythonEditorKeydown(event);
+  });
+  // Android virtual keyboards may emit beforeinput without a usable keydown Enter.
+  // This is the fallback path for inserting a newline with smart indentation.
+  pythonEditor.addEventListener("beforeinput",event=>{
+    if(event.inputType==="insertLineBreak" || event.inputType==="insertParagraph"){
+      event.preventDefault();
+      insertPythonEditorNewline(pythonEditor);
+    }
+  });
+  pythonEditor.addEventListener("paste",event=>{
+    const pasted=event.clipboardData?.getData("text/plain");
+    if(!pasted || !pasted.includes("\n")) return;
+    const formatted=formatPastedPython(pasted);
+    if(formatted===pasted) return;
+    event.preventDefault();
+    pythonEditor.setRangeText(formatted,pythonEditor.selectionStart,pythonEditor.selectionEnd,"end");
+    updateEditorLineNumbers();
+  });
+  pythonEditor.addEventListener("input",updateEditorLineNumbers);
+  pythonEditor.addEventListener("scroll",updateEditorLineNumbers,{passive:true});
+  updateEditorLineNumbers();
+}
 
 
 if (uiStorage.getItem("pylearn_theme") === "light") {

@@ -905,3 +905,236 @@ button:disabled {
  .note-rich-editor{min-height:260px;max-height:60vh;padding:13px;font-size:14px}
  .note-link-dialog{width:min(100%,390px)}
 }
+
+
+/* Smart Python editor: readable line gutter and beginner-friendly indentation. */
+.playground-editor-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.editor-header-tools{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  min-width:0;
+}
+.editor-mode-label{
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.editor-code-wrap{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  min-width:0;
+  height:360px;
+  overflow:hidden;
+  background:#080a10;
+}
+.editor-gutter{
+  height:360px;
+  overflow:hidden;
+  padding:20px 9px 20px 0;
+  border-right:1px solid rgba(152,160,181,.12);
+  color:#69718a;
+  text-align:right;
+  user-select:none;
+  pointer-events:none;
+}
+.editor-gutter pre{
+  margin:0;
+  white-space:pre;
+  font:14px/1.7 "SFMono-Regular",Consolas,monospace;
+}
+.editor-panel .editor-code-wrap textarea{
+  height:360px;
+  min-height:360px;
+  overflow:auto;
+  resize:vertical;
+  white-space:pre;
+  tab-size:4;
+  -moz-tab-size:4;
+  background-color:#080a10;
+  background-image:repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent 31px,
+    rgba(152,160,181,.075) 32px,
+    transparent 33px
+  );
+  background-position:20px 0;
+  line-height:1.7;
+  overscroll-behavior:contain;
+  touch-action:pan-x pan-y;
+}
+.editor-panel .editor-code-wrap textarea:focus-visible{
+  outline:2px solid rgba(96,165,250,.28);
+  outline-offset:-2px;
+}
+@media(max-width:640px){
+  .playground-editor-header{align-items:flex-start;flex-wrap:wrap}
+  .editor-header-tools{width:100%;justify-content:space-between;gap:7px}
+  .editor-mode-label{font-size:10px}
+  .editor-code-wrap{grid-template-columns:40px minmax(0,1fr)}
+  .editor-gutter{padding-right:7px}
+  .editor-gutter pre,.editor-panel .editor-code-wrap textarea{font-size:13px}
+}
+
+/* Mobile-first editor scrolling and a quieter editor toolbar. */
+.editor-code-wrap{min-height:0;overscroll-behavior:contain}
+.editor-gutter{min-height:0}
+.editor-panel .editor-code-wrap textarea{
+  display:block;
+  box-sizing:border-box;
+  min-width:0;
+  min-height:0;
+  height:100%;
+  overflow-x:auto;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+@media(max-width:640px){
+  .editor-code-wrap{height:min(52vh,420px);min-height:260px;overflow:hidden}
+  .editor-gutter{height:100%;min-height:0}
+  .editor-panel .editor-code-wrap textarea{height:100%;min-height:0;font-size:14px;line-height:1.65}
+}
+
+
+/* Final mobile editor layout: one real scroll surface, no competing nested heights. */
+.editor-code-wrap{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  height:360px;
+  min-height:260px;
+  overflow:hidden;
+  overscroll-behavior:contain;
+}
+.editor-gutter{
+  height:auto;
+  min-height:0;
+  overflow:hidden;
+  align-self:stretch;
+}
+.editor-panel .editor-code-wrap textarea{
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+  max-height:100%;
+  box-sizing:border-box;
+  align-self:stretch;
+  overflow:auto;
+  resize:none;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:auto;
+  scrollbar-gutter:stable;
+}
+@media(max-width:640px){
+  .editor-code-wrap{
+    height:min(55vh,430px);
+    min-height:280px;
+    grid-template-columns:38px minmax(0,1fr);
+  }
+  .editor-gutter{height:100%;padding-top:20px}
+  .editor-panel .editor-code-wrap textarea{
+    height:100%;
+    min-height:0;
+    font-size:14px;
+    line-height:1.7;
+    padding:20px 14px;
+  }
+  .playground-extra{grid-template-columns:minmax(0,1fr)}
+  .editor-header-tools{width:auto;gap:8px}
+}
+
+
+/* Visually hide accessibility-only text while keeping it available to screen readers. */
+.sr-only{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+  clip-path:inset(50%)!important;
+}
+
+
+/* Final mobile scroll fix: constrain the grid track so the textarea itself
+   owns the vertical scroll area on Android Chrome and Samsung Internet. */
+.editor-code-wrap{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  min-height:280px;
+  overflow:hidden;
+  contain:layout paint;
+}
+.editor-gutter{
+  grid-column:1;
+  grid-row:1;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
+.editor-panel .editor-code-wrap textarea{
+  grid-column:2;
+  grid-row:1;
+  display:block;
+  min-width:0;
+  min-height:0;
+  width:100%;
+  height:100%;
+  max-height:100%;
+  box-sizing:border-box;
+  overflow-x:auto;
+  overflow-y:auto;
+  resize:none;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  -webkit-user-select:text;
+  user-select:text;
+}
+@media(max-width:640px){
+  .editor-code-wrap{
+    height:min(55vh,430px);
+    min-height:280px;
+    grid-template-columns:38px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  .editor-gutter{height:100%;min-height:0}
+  .editor-panel .editor-code-wrap textarea{
+    height:100%;
+    min-height:0;
+    max-height:100%;
+    padding:20px 14px;
+    font-size:14px;
+    line-height:1.7;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+}
+
+
+/* Allow natural nested scrolling: the editor scrolls while it has overflow;
+   when it reaches an edge (or has no overflow), the page receives the gesture. */
+.editor-code-wrap,
+.editor-panel .editor-code-wrap textarea{
+  overscroll-behavior-y:auto!important;
+}
+.editor-panel .editor-code-wrap textarea{
+  touch-action:auto;
+}
