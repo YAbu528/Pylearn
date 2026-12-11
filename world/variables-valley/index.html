@@ -140,7 +140,7 @@ function render(){
  $("pipLine").textContent=bossStage===3?"We did it! The Value Engine is shining again. What a clever team.":allQuestsDone()?"All three routes are restored. The Sentinel is waiting at the Value Engine!":completed.size===0?"Welcome to Variables Valley! Let's find out what each name is holding. I'll help if you get stuck.":"Nice work! Each restored place reveals a new part of Python. Ready for the next discovery?";
 }
 function openTask(kind,id){
- active={kind,id};taskIndex=0;selected=null;passed=false;
+ active={kind,id};taskIndex=kind==="boss"?bossStage:0;selected=null;passed=false;
  $("taskBackdrop").hidden=false;
  renderTask();
 }
@@ -185,17 +185,25 @@ function submitAnswer(){
 }
 function advanceTask(){
  const count=active.kind==="boss"?bossStages.length:questById(active.id).tasks.length;
- if(taskIndex<count-1){taskIndex++;passed=false;selected=null;renderTask();return;}
  if(active.kind==="quest"){
-  completed.add(active.id);
-  const q=questById(active.id);
+  if(taskIndex<count-1){taskIndex++;passed=false;selected=null;renderTask();return;}
+  const questId=active.id;
+  completed.add(questId);
+  const q=questById(questId);
+  const nextRoute=questId==="names"?"The route to Operator Brook is open.":questId==="operators"?"The path to Typewood Grove is clear.":"The Value Engine entrance is ready.";
   closeTask();render();
-  showDialogue(q.npc,"Quest restored! "+(active.id==="names"?"The route to Operator Brook is open.":active.id==="operators"?"The path to Typewood Grove is clear.":"The Value Engine entrance is ready."));
- }else{
-  bossStage++;closeTask();render();
-  if(bossStage===3)showDialogue("Pip","The Value Engine is restored! The valley is glowing again. You solved every stage.");
-  else showDialogue("Pip","Stage "+bossStage+" complete. One seal at a time — you're doing great.");
+  showDialogue(q.npc,"Quest restored! "+nextRoute);
+  return;
  }
+ bossStage=Math.max(bossStage,taskIndex+1);
+ if(bossStage<bossStages.length){
+  taskIndex=bossStage;passed=false;selected=null;renderTask();
+  showDialogue("Pip","Stage "+bossStage+" complete. One seal at a time — you're doing great.");
+  return;
+ }
+ bossStage=bossStages.length;
+ closeTask();render();
+ showDialogue("Pip","The Value Engine is restored! The valley is glowing again. You solved every stage.");
 }
 function closeTask(){$("taskBackdrop").hidden=true;active=null;selected=null;passed=false;$("submitButton").onclick=submitAnswer;}
 $("closeTask").addEventListener("click",closeTask);
