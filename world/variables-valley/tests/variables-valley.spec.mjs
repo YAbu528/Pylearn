@@ -43,7 +43,7 @@ test("all three quests unlock in order and the Sentinel resumes through its thre
   const { context, page } = await openPage();
   try {
     assert.match(await page.locator("#regionProgress").innerText(), /0 \/ 4/);
-    await page.locator("#questList [data-start-quest="names"]").click();
+    await page.locator('#questList [data-start-quest="names"]').click();
     await answerChoice(page, 1);
     await answerChoice(page, 1);
     await answerText(page, '"valley"');
