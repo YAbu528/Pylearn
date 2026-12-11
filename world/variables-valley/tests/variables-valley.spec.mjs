@@ -24,18 +24,16 @@ async function openPage(viewport = { width: 1280, height: 900 }) {
 }
 
 async function answerChoice(page, index) {
-  await page.locator(`[data-choice="${index}"]`).click();
+  await page.locator('[data-choice="' + index + '"]').click();
   await page.locator("#submitButton").click();
-  const feedback = await page.locator("#taskFeedback").innerText();
-  assert.match(feedback, /Correct!/);
+  assert.match(await page.locator("#taskFeedback").innerText(), /Correct!/);
   await page.locator("#submitButton").click();
 }
 
 async function answerText(page, value) {
   await page.locator("#taskAnswer").fill(value);
   await page.locator("#submitButton").click();
-  const feedback = await page.locator("#taskFeedback").innerText();
-  assert.match(feedback, /Correct!/);
+  assert.match(await page.locator("#taskFeedback").innerText(), /Correct!/);
   await page.locator("#submitButton").click();
 }
 
@@ -48,15 +46,15 @@ test("all three quests unlock in order and the Sentinel resumes through its thre
     await answerChoice(page, 1);
     await answerText(page, '"valley"');
     assert.equal(await page.locator("#taskBackdrop").isHidden(), true);
-    assert.equal(await page.locator("#questList [data-start-quest="operators"]').isEnabled(), true);
+    assert.equal(await page.locator('#questList [data-start-quest="operators"]').isEnabled(), true);
 
-    await page.locator("#questList [data-start-quest="operators"]').click();
+    await page.locator('#questList [data-start-quest="operators"]').click();
     await answerChoice(page, 1);
     await answerChoice(page, 2);
     await answerText(page, "+");
-    assert.equal(await page.locator("#questList [data-start-quest="types"]').isEnabled(), true);
+    assert.equal(await page.locator('#questList [data-start-quest="types"]').isEnabled(), true);
 
-    await page.locator("#questList [data-start-quest="types"]').click();
+    await page.locator('#questList [data-start-quest="types"]').click();
     await answerChoice(page, 1);
     await answerChoice(page, 2);
     await answerText(page, "True");
@@ -77,7 +75,7 @@ test("all three quests unlock in order and the Sentinel resumes through its thre
     await page.locator("#resetDemo").click();
     assert.match(await page.locator("#regionProgress").innerText(), /0 \/ 4/);
     assert.equal(await page.locator("#bossButton").isDisabled(), true);
-    assert.equal(await page.locator("#questList [data-start-quest="names"]').isEnabled(), true);
+    assert.equal(await page.locator('#questList [data-start-quest="names"]').isEnabled(), true);
   } finally {
     await context.close();
   }
@@ -86,7 +84,7 @@ test("all three quests unlock in order and the Sentinel resumes through its thre
 test("incorrect answers, hints, retries, and Escape behave correctly", async () => {
   const { context, page } = await openPage();
   try {
-    await page.locator("#questList [data-start-quest="names"]').click();
+    await page.locator('#questList [data-start-quest="names"]').click();
     await page.locator('[data-choice="0"]').click();
     await page.locator("#submitButton").click();
     assert.match(await page.locator("#taskFeedback").innerText(), /Not quite/);
@@ -120,7 +118,7 @@ test("arrival and NPC interactions work and the layout fits a narrow viewport", 
     }));
     assert.ok(
       overflow.documentWidth <= overflow.viewportWidth,
-      `Horizontal overflow: document ${overflow.documentWidth}px, viewport ${overflow.viewportWidth}px`
+      "Horizontal overflow: document " + overflow.documentWidth + "px, viewport " + overflow.viewportWidth + "px"
     );
 
     await mkdir("test-results", { recursive: true });
