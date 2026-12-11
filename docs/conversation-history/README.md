@@ -86,3 +86,14 @@ Appended five further passing source-level fixtures: async def/async with, neste
 - Feature branch script blob remains: `b4f68974ca4915702b512f0c12fee5122126e6de`
 
 Continue from the detailed record's next actions. Physical Android verification and broader syntax coverage remain open.
+
+
+## Additional update — 2026-12-11 (corrected shareable preview)
+
+The user reported that the HTMLPreview wrapper failed with a TypeError / failed-to-fetch message. Replaced that testing route with the existing READY Vercel Preview deployment for `ux/smart-python-indentation-20261129`, and created/reused a temporary share URL. The share URL was independently verified: PyLearn page rendered, editor and Run button were present, Python reached ready state, and a test program returned `Hello Preview`. The old HTMLPreview link should no longer be supplied. The Vercel share URL expires 12 Dec 2026 at 03:02:18 UTC.
+
+- Correct preview: `https://pylearn-git-ux-smart-python-indentatio-612968-yabu528s-projects.vercel.app/?_vercel_share=GPLmzwEGLvy8O5zVp3Tzj1uEjKbofntF`
+- Deployment: `dpl_JAr5uzE73eCEtAK7pFYzTYvtJdju`, READY, branch `ux/smart-python-indentation-20261129`, commit `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`.
+- Detailed record latest commit: `cc1239f86339baaaac0dd417e7fecad09dda2e68`
+- Detailed record latest blob: `a0afb3592a98458e01676c53f4dda2da123d45ae`
+- No feature code, production deployment, or main branch changes. User must test and explicitly approve before merge.
