@@ -1937,23 +1937,26 @@ function formatPastedPython(source){
   const normalized=source.replace(/\r\n?/g,"\n");
   const rows=normalized.split("\n");
   const nonblank=rows.filter(row=>row.trim());
-  // Keep intentionally formatted code intact. Only infer indentation when every
-  // nonblank line is flush-left; mixed/indented input is ambiguous and preserved.
   if(nonblank.length<2 || nonblank.some(row=>/^\s+/.test(row))) return source;
-
-  const formatted=[];
-  const suites=[];
-  let tripleQuote=null;
-  let bracketDepth=0;
-
+  const formatted=[],suites=[];
+  let tripleQuote=null,previousCode="";
   const clauseKind=code=>{
     if(/^(elif|else)\b/.test(code)) return "conditional";
-    if(/^except\b/.test(code)) return "try";
-    if(/^finally\b/.test(code)) return "try";
+    if(/^except\b/.test(code)||/^finally\b/.test(code)) return "try";
     if(/^case\b/.test(code)) return "match";
     return "";
   };
   const desiredIndent=code=>{
+    // A flat paste loses Python's meaningful indentation. A return followed
+    // by a call to the just-finished function is treated as the suite boundary.
+    if(/^return\b/.test(previousCode)){
+      const functionIndex=suites.findIndex(suite=>suite.kind==="function");
+      if(functionIndex>=0 && /\b(?:print\s*\()?\w+\s*\(/.test(code)){
+        const target=suites[functionIndex].indent;
+        suites.length=functionIndex;
+        return target;
+      }
+    }
     const clause=clauseKind(code);
     if(clause){
       for(let i=suites.length-1;i>=0;i--){
@@ -1964,7 +1967,6 @@ function formatPastedPython(source){
         }
       }
     }
-    // Keep control-flow statements inside the innermost active suite.
     return suites.length?suites[suites.length-1].indent+4:0;
   };
   const headerKind=code=>{
@@ -1978,35 +1980,27 @@ function formatPastedPython(source){
     if(kind==="case") return "case";
     return "suite";
   };
-
   for(const raw of rows){
     if(!raw.trim()){formatted.push("");continue;}
-    const lexical=pythonCodeOutsideStrings(raw);
-    const code=lexical.code.trim();
-
+    const code=pythonCodeOutsideStrings(raw).code.trim();
     if(tripleQuote){
       formatted.push("    ".repeat(suites.length?suites[suites.length-1].indent/4+1:0)+raw.trim());
       if(raw.includes(tripleQuote.repeat(3))) tripleQuote=null;
+      previousCode=code;
       continue;
     }
-
     const indent=desiredIndent(code);
     formatted.push(" ".repeat(indent)+raw.trim());
-
     const quoteMatch=raw.match(/(?:^|[^\\])("""|''')/);
     if(quoteMatch && !raw.includes(quoteMatch[1]+quoteMatch[1][0])){
-      tripleQuote=quoteMatch[1][0];
-      continue;
+      tripleQuote=quoteMatch[1][0];previousCode=code;continue;
     }
-
     const kind=headerKind(code);
     if(kind){
-      if(kind==="case"){
-        // Consecutive case clauses belong to the same match suite.
-        while(suites.length && suites[suites.length-1].kind==="case") suites.pop();
-      }
+      if(kind==="case") while(suites.length&&suites[suites.length-1].kind==="case") suites.pop();
       suites.push({kind,indent});
     }
+    previousCode=code;
   }
   return formatted.join("\n");
 }
