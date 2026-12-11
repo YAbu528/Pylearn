@@ -51,3 +51,15 @@ The detailed handover now also records the Enter-after-clause double-dedent bug,
 - Feature branch script blob: `a1c55aa4cb1680836a1336a64dff0bf86e4d5576`
 
 Keep the detailed record chronological and append-only; do not collapse the test limitations into a claim that the editor is complete.
+
+
+## Additional update — 2026-12-11 (flat-paste function call)
+
+The detailed handover now records a reproducible flat-paste bug where a function call after the final return was incorrectly kept inside the function, the targeted formatter heuristic fix, its exact commit/blob, five passing formatter fixtures, helper-only Shift+Tab/Backspace/bracket checks, and the Firecrawl timeout that left real paste/runtime verification incomplete.
+
+- Detailed record latest commit: `0d20b32dd34d921a23b8ba0550956b897890ed10`
+- Detailed record latest blob: `43926022a0994909324e904607094c1ecebc8c72`
+- Feature branch fix commit: `1f9b4d95961e74d62b9571d43b9b1e8ac858fcd5`
+- Feature branch script blob: `b4f68974ca4915702b512f0c12fee5122126e6de`
+
+Continue from the exact next actions in the detailed record. The flat-paste heuristic is not a full parser, and Python runtime output is still unverified.
