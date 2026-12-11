@@ -97,13 +97,16 @@ const quests = [
  {id:"types",title:"The Lantern Relay",npc:"Oren",topic:"Basic data types",place:"Typewood Grove",summary:"Sort the lanterns so the Value Engine can recognize each kind of value.",tasks:[
   {title:"Identify the lantern",prompt:"Which type describes the value 3.5?",type:"choice",code:"value = 3.5",options:["int","float","str"],answer:1,hint:"A number with a decimal part is stored as a different numeric type from a whole number.",explain:"3.5 is a float because it has a decimal part."},
   {title:"Spot the text",prompt:"Which value is a string?",type:"choice",options:["42","True",'"42"'],answer:2,hint:"A string is text surrounded by quotation marks.",explain:'"42" is a string. Without quotes, 42 is an integer.'},
-  {title:"Light the final lantern",prompt:"Enter the Python value for the Boolean value that means yes or true.",type:"text",code:"is_ready = ______",answers:["true"],hint:"Python Boolean values start with a capital letter.",explain:"The Boolean value is True, with a capital T."}
+  {title:"Light the final lantern",prompt:"Enter the Python value for the Boolean value that means yes or true.",type:"text",code:"is_ready = ______",answers:["True"],hint:"Python Boolean values start with a capital letter.",explain:"The Boolean value is True, with a capital T."}
  ]}
 ];
-const bossStages=[
- {title:"Stage 1 · Bind the Name",prompt:"A variable is a name that refers to a value. Which line assigns the number 9 to a variable named lives?",type:"choice",options:["lives == 9","lives = 9","9 = lives"],answer:1,hint:"Assignment uses one equals sign, with the variable name on the left.",explain:"lives = 9 assigns the integer value 9 to the name lives."},
- {title:"Stage 2 · Trace the Current",prompt:"Follow the expression and choose the final result.",type:"choice",code:"charge = 6\ncharge = charge * 2 - 3\nprint(charge)",options:["9","12","15"],answer:0,hint:"Multiply first, then subtract 3.",explain:"6 × 2 is 12, and 12 − 3 is 9."},
- {title:"Stage 3 · Restore the Value Core",prompt:"Which type does Python use for the value True?",type:"choice",code:"is_open = True",options:["str","bool","int"],answer:1,hint:"Python has a special type for True and False.",explain:"True is a Boolean value, whose type is bool."}
+const bossTasks=[
+ {stageLabel:"THE UNBOUND SENTINEL · STAGE 1 · BIND THE NAME",title:"Choose the assignment",prompt:"Which line assigns the number 9 to a variable named lives?",type:"choice",options:["lives == 9","lives = 9","9 = lives"],answer:1,hint:"Assignment uses one equals sign, with the variable name on the left.",explain:"lives = 9 assigns the integer value 9 to the name lives."},
+ {stageLabel:"THE UNBOUND SENTINEL · STAGE 1 · BIND THE NAME",title:"Set the starting value",prompt:"Complete the assignment so lives stores the number 9.",type:"text",code:"lives = ______",answers:["9"],hint:"The variable name goes on the left. The number goes on the right.",explain:"lives = 9 stores the integer 9 in the variable lives."},
+ {stageLabel:"THE UNBOUND SENTINEL · STAGE 2 · TRACE THE CURRENT",title:"Predict the final value",prompt:"Follow the assignments and enter the value printed at the end.",type:"text",code:"charge = 6\ncharge = charge * 2 - 3\nprint(charge)",answers:["9"],hint:"Multiply first, then subtract 3.",explain:"6 × 2 is 12, and 12 − 3 is 9."},
+ {stageLabel:"THE UNBOUND SENTINEL · STAGE 2 · TRACE THE CURRENT",title:"Choose the operator",prompt:"Which operator gives the remainder after dividing 17 by 5?",type:"choice",code:"remainder = 17 ___ 5",options:["/","//","%"],answer:2,hint:"The remainder operator gives what is left after division.",explain:"The % operator gives the remainder. 17 % 5 is 2."},
+ {stageLabel:"THE UNBOUND SENTINEL · STAGE 3 · RESTORE THE VALUE CORE",title:"Classify the values",prompt:"Which pair of Python values is classified correctly?",type:"choice",options:["3.5 is int, and True is str","3.5 is float, and True is bool","3.5 is str, and True is int"],answer:1,hint:"A decimal number is a float. True and False are Boolean values.",explain:"3.5 is a float and True is a bool."},
+ {stageLabel:"THE UNBOUND SENTINEL · STAGE 3 · RESTORE THE VALUE CORE",title:"Restore the label",prompt:"Complete the assignment so label stores the text Core.",type:"text",code:"label = ______",answers:["\"Core\"","'Core'"],hint:"Text values need quotation marks around them.",explain:"A string such as Core must be written inside quotation marks."}
 ];
 let completed=new Set();
 let active=null;
@@ -111,6 +114,7 @@ let taskIndex=0;
 let selected=null;
 let passed=false;
 let bossStage=0;
+let bossTaskIndex=0;
 let dialogueTimer=null;
 const $=id=>document.getElementById(id);
 const questById=id=>quests.find(q=>q.id===id);
@@ -140,22 +144,22 @@ function render(){
  $("pipLine").textContent=bossStage===3?"We did it! The Value Engine is shining again. What a clever team.":allQuestsDone()?"All three routes are restored. The Sentinel is waiting at the Value Engine!":completed.size===0?"Welcome to Variables Valley! Let's find out what each name is holding. I'll help if you get stuck.":"Nice work! Each restored place reveals a new part of Python. Ready for the next discovery?";
 }
 function openTask(kind,id){
- active={kind,id};taskIndex=kind==="boss"?bossStage:0;selected=null;passed=false;
+ active={kind,id};taskIndex=kind==="boss"?bossTaskIndex:0;selected=null;passed=false;
  $("taskBackdrop").hidden=false;
  renderTask();
 }
-function currentTask(){if(active.kind==="quest")return questById(active.id).tasks[taskIndex];return bossStages[taskIndex];}
+function currentTask(){if(active.kind==="quest")return questById(active.id).tasks[taskIndex];return bossTasks[taskIndex];}
 function renderTask(){
  const task=currentTask();
  $("submitButton").onclick=submitAnswer;
- $("taskEyebrow").textContent=active.kind==="boss"?"THE UNBOUND SENTINEL · STAGE "+(taskIndex+1):"STORY QUEST · "+questById(active.id).npc.toUpperCase();
+ $("taskEyebrow").textContent=active.kind==="boss"?task.stageLabel:"STORY QUEST · "+questById(active.id).npc.toUpperCase();
  $("taskTitle").textContent=task.title;
  $("taskPrompt").textContent=task.prompt;
  $("taskCode").hidden=!task.code;$("taskCode").textContent=task.code||"";
  $("hintLine").textContent="";
  $("taskFeedback").className="feedback";$("taskFeedback").textContent="Take your time. You can retry as often as you need.";
  $("submitButton").textContent="Check answer";$("submitButton").disabled=false;$("hintButton").disabled=false;
- $("taskProgress").style.width=((taskIndex)/(active.kind==="boss"?bossStages.length:questById(active.id).tasks.length)*100)+"%";
+ $("taskProgress").style.width=((taskIndex)/(active.kind==="boss"?bossTasks.length:questById(active.id).tasks.length)*100)+"%";
  const area=$("answerArea");selected=null;
  if(task.type==="choice"){
   area.innerHTML='<div class="answer-options">'+task.options.map((opt,i)=>'<button type="button" class="answer-option" data-choice="'+i+'"><span class="letter">'+String.fromCharCode(65+i)+'</span><span>'+opt.replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</span></button>').join("")+'</div>';
@@ -170,11 +174,11 @@ function submitAnswer(){
  const task=currentTask();
  let correct=false;
  if(task.type==="choice")correct=selected===task.answer;
- else{const value=($("taskAnswer").value||"").trim().toLowerCase();correct=task.answers.some(x=>x.trim().toLowerCase()===value);}
+ else{const value=($("taskAnswer").value||"").trim();correct=task.answers.some(x=>x.trim()===value);}
  const feedback=$("taskFeedback");
  if(correct){
   passed=true;feedback.className="feedback good";feedback.textContent="✓ Correct! "+task.explain;
-  $("submitButton").textContent=taskIndex===(active.kind==="boss"?bossStages.length:questById(active.id).tasks.length)-1?"Finish":"Continue";
+  $("submitButton").textContent=taskIndex===(active.kind==="boss"?bossTasks.length:questById(active.id).tasks.length)-1?"Finish":"Continue";
   $("hintButton").disabled=true;
   if($("taskAnswer"))$("taskAnswer").disabled=true;
   $("submitButton").onclick=advanceTask;
@@ -184,7 +188,7 @@ function submitAnswer(){
  }
 }
 function advanceTask(){
- const count=active.kind==="boss"?bossStages.length:questById(active.id).tasks.length;
+ const count=active.kind==="boss"?bossTasks.length:questById(active.id).tasks.length;
  if(active.kind==="quest"){
   if(taskIndex<count-1){taskIndex++;passed=false;selected=null;renderTask();return;}
   const questId=active.id;
@@ -195,13 +199,14 @@ function advanceTask(){
   showDialogue(q.npc,"Quest restored! "+nextRoute);
   return;
  }
- bossStage=Math.max(bossStage,taskIndex+1);
- if(bossStage<bossStages.length){
-  taskIndex=bossStage;passed=false;selected=null;renderTask();
-  showDialogue("Pip","Stage "+bossStage+" complete. One seal at a time — you're doing great.");
+ bossTaskIndex=taskIndex+1;
+ if(bossTaskIndex%2===0)bossStage=Math.max(bossStage,bossTaskIndex/2);
+ if(bossTaskIndex<bossTasks.length){
+  taskIndex=bossTaskIndex;passed=false;selected=null;renderTask();
+  showDialogue("Pip",bossTaskIndex%2===0?"Stage "+bossStage+" complete. One seal at a time — you're doing great.":"Good first check. One more puzzle will stabilize this seal.");
   return;
  }
- bossStage=bossStages.length;
+ bossStage=3;
  closeTask();render();
  showDialogue("Pip","The Value Engine is restored! The valley is glowing again. You solved every stage.");
 }
@@ -212,7 +217,7 @@ $("hintButton").addEventListener("click",()=>{$("hintLine").textContent="Pip's h
 $("bossButton").addEventListener("click",()=>{if(allQuestsDone()&&bossStage<3)openTask("boss","sentinel");});
 document.querySelector("[data-boss]").addEventListener("click",()=>{if(allQuestsDone()&&bossStage<3)openTask("boss","sentinel");});
 document.querySelector("[data-talk=arrival]").addEventListener("click",()=>showDialogue("Pip","This is Arrival Meadow. Every journey starts with one small discovery. Let's help Mira at Name-tag Crossing first."));
-$("resetDemo").addEventListener("click",()=>{completed=new Set();bossStage=0;closeTask();render();showDialogue("Pip","Fresh adventure! The valley is ready when you are.");});
+$("resetDemo").addEventListener("click",()=>{completed=new Set();bossStage=0;bossTaskIndex=0;closeTask();render();showDialogue("Pip","Fresh adventure! The valley is ready when you are.");});
 document.querySelectorAll("[data-start-quest]").forEach(btn=>btn.addEventListener("click",()=>openTask("quest",btn.dataset.startQuest)));
 $("questList").addEventListener("click",e=>{const btn=e.target.closest("[data-start-quest]");if(btn&&!btn.disabled)openTask("quest",btn.dataset.startQuest);});
 document.querySelectorAll("[data-quest]").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.disabled)openTask("quest",btn.dataset.quest);}));
