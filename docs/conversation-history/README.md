@@ -97,3 +97,8 @@ The user reported that the HTMLPreview wrapper failed with a TypeError / failed-
 - Detailed record latest commit: `cc1239f86339baaaac0dd417e7fecad09dda2e68`
 - Detailed record latest blob: `a0afb3592a98458e01676c53f4dda2da123d45ae`
 - No feature code, production deployment, or main branch changes. User must test and explicitly approve before merge.
+
+
+## 2026-12-11 — Smart Python editor merged after user approval
+
+User explicitly approved merge. GitHub PR #49 (`ux/smart-python-indentation-20261129` → `main`) was squash-merged successfully. Merge commit and verified `main` HEAD: `0fab5c43a6d4d92235855639530ad28eb38942c0`. PR URL: https://github.com/YAbu528/Pylearn/pull/49. Vercel created a READY production deployment for that exact commit (`dpl_HF8grANg5Y6nYHoZ6hWsTCLFBSmg`). Its unique deployment URL is Vercel-protected to unauthenticated inspection; existing public domain `https://pylearn-eight-roan.vercel.app` returns HTTP 200 with PyLearn/editor markup. Full public editor runtime verification remains next. Detailed handover updated at commit `8396c7c994e0306502786310ea9d3f54f9bb0bb6`, blob `32e076a51a3062097da1157aa220143015cbee52`. Keep future bug fixes on a new branch from current `main`.
